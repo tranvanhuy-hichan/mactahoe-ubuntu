@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 
 let prevCpu = null;
 let prevNet = null;
+let ssidCache = {};
 let cpuModelCache = null;
 let gpuType = null;
 let amdPath = null;
@@ -122,6 +123,7 @@ function readNet() {
     const netdev = readFile('/proc/net/dev');
     let rxBytes = 0, txBytes = 0;
     let mainIf = 'mạng';
+    let mainIsWifi = false;
 
     for (const line of netdev.split('\n')) {
         const trimmed = line.trim();
@@ -129,13 +131,16 @@ function readNet() {
         const parts = trimmed.split(':');
         if (parts.length < 2) continue;
         const ifName = parts[0].trim();
-        if (ifName === 'lo') continue;
+        // Only physical interfaces that are up (skip lo, docker, bridges, veth)
+        if (!GLib.file_test(`/sys/class/net/${ifName}/device`, GLib.FileTest.EXISTS)) continue;
+        if (readFile(`/sys/class/net/${ifName}/operstate`).trim() !== 'up') continue;
 
         const numbers = parts[1].trim().split(/\s+/).map(Number);
         if (numbers.length >= 9) {
             rxBytes += numbers[0];
             txBytes += numbers[8];
             if (mainIf === 'mạng') mainIf = ifName;
+            mainIsWifi = GLib.file_test(`/sys/class/net/${mainIf}/wireless`, GLib.FileTest.EXISTS);
         }
     }
 
@@ -157,8 +162,21 @@ function readNet() {
         return `${Math.round(val)} KB/s`;
     };
 
+    let label = mainIf;
+    if (mainIsWifi) {
+        const t = GLib.get_monotonic_time() / 1000000;
+        if (!ssidCache.time || t - ssidCache.time > 30 || ssidCache.dev !== mainIf) {
+            ssidCache = {time: t, dev: mainIf, name: ''};
+            try {
+                const [ok, out] = GLib.spawn_command_line_sync(`nmcli -g GENERAL.CONNECTION dev show ${mainIf}`);
+                if (ok) ssidCache.name = new TextDecoder().decode(out).trim();
+            } catch (e) { /* ignore */ }
+        }
+        label = ssidCache.name || mainIf;
+    }
+
     return {
-        interface: mainIf,
+        interface: label,
         downText: formatSpeed(downSpeed),
         upText: formatSpeed(upSpeed),
     };

@@ -5,14 +5,13 @@ import GObject from 'gi://GObject';
 import Clutter from 'gi://Clutter';
 import * as Drawing from './drawing.js';
 import { fetchWeather } from './openweather.js';
-import { getTodayLunar } from './lunarCalc.js';
 
 export const WeatherWidget = GObject.registerClass(
 class WeatherWidget extends St.DrawingArea {
     _init(settings) {
         super._init({
             width: 340,
-            height: 184,
+            height: 156,
             reactive: true,
             track_hover: true,
         });
@@ -80,7 +79,7 @@ class WeatherWidget extends St.DrawingArea {
     _onRepaint(area) {
         const cr = area.get_context();
         const width = 340;
-        const height = 184;
+        const height = 156;
 
         // Card background with blue gradient and sheen
         Drawing.drawCard(
@@ -98,7 +97,7 @@ class WeatherWidget extends St.DrawingArea {
 
         const d = this._weatherData;
         Drawing.drawText(cr, 22, 32, d.city || 'Hà Nội', 14, Drawing.COLORS.white, true, 'left', 'SF Pro Display');
-        Drawing.drawText(cr, 22, 48, d.date || '', 9, Drawing.COLORS.weatherSub, false, 'left');
+        Drawing.drawText(cr, 22, 48, d.date || '', 10, Drawing.COLORS.weatherSub, false, 'left');
 
         Drawing.drawText(cr, 22, 96, (d.temp || '--') + '°', 42, Drawing.COLORS.white, true, 'left', 'SF Pro Display');
         Drawing.drawText(cr, 22, 116, d.condition || 'Đang tải…', 11, Drawing.COLORS.weatherSub, false);
@@ -108,27 +107,8 @@ class WeatherWidget extends St.DrawingArea {
         Drawing.drawText(
             cr, 22, 136,
             `Cảm giác ${d.feels || '--'}°  •  Độ ẩm ${d.humidity || '--'}%  •  Gió ${d.wind || '--'} km/h`,
-            8.6, Drawing.COLORS.weatherMuted, false
+            9.5, Drawing.COLORS.weatherMuted, false
         );
-
-        // Separator + lunar date
-        cr.newPath();
-        cr.setSourceRGBA(1, 1, 1, 0.18);
-        cr.setLineWidth(1);
-        cr.moveTo(22, 146.5);
-        cr.lineTo(width - 22, 146.5);
-        cr.stroke();
-
-        const key = new Date().toDateString();
-        if (this._lunarKey !== key) {
-            this._lunarKey = key;
-            this._lunar = getTodayLunar();
-        }
-        const l = this._lunar;
-        Drawing.drawText(cr, 22, 168, 'Âm lịch', 9, Drawing.COLORS.weatherMuted, false);
-        Drawing.drawText(cr, width - 22, 168,
-            `${l.lunarDay} tháng ${l.lunarMonth}${l.lunarLeap ? ' nhuận' : ''}  ·  ${l.yearName}`,
-            11, Drawing.COLORS.white, true, 'right');
 
         // Icon
         if (d.iconPath) {

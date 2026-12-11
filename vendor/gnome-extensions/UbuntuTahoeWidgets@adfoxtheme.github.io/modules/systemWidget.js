@@ -10,8 +10,7 @@ export const SystemWidget = GObject.registerClass(
 class SystemWidget extends St.DrawingArea {
     _init() {
         this._metrics = readSystemMetrics();
-        const hasGpu = !!(this._metrics?.gpu?.hasGpu);
-        const initHeight = hasGpu ? 300 : 258;
+        const initHeight = 219;
 
         super._init({
             width: 340,
@@ -47,7 +46,7 @@ class SystemWidget extends St.DrawingArea {
 
     _updateDimensions() {
         const hasGpu = !!(this._metrics?.gpu?.hasGpu);
-        const targetHeight = hasGpu ? 300 : 258;
+        const targetHeight = 219;
         if (this.height !== targetHeight) {
             this.height = targetHeight;
             this.queue_relayout();
@@ -59,9 +58,9 @@ class SystemWidget extends St.DrawingArea {
         const width = 340;
         const m = this._metrics;
         const hasGpu = !!(m.gpu && m.gpu.hasGpu);
-        const height = hasGpu ? 300 : 258;
+        const height = 219;
+        const short = t => String(t).replace(/\s*\/\s*/, '/');
 
-        // Card Background
         Drawing.drawCard(
             cr, 0, 0, width, height, 26,
             [0.13, 0.13, 0.16, 0.95],
@@ -69,66 +68,41 @@ class SystemWidget extends St.DrawingArea {
             0.15
         );
 
-        // Header: 'Hệ thống' & Uptime
-        Drawing.drawText(cr, 22, 33, 'Hệ thống', 14, Drawing.COLORS.sysText, true, 'left', 'SF Pro Display');
-        Drawing.drawText(cr, width - 22, 33, m.uptime, 8.2, Drawing.COLORS.sysMuted, false, 'right');
+        Drawing.drawText(cr, 22, 33, 'Hệ thống', 15, Drawing.COLORS.sysText, true, 'left', 'SF Pro Display');
+        Drawing.drawText(cr, width - 22, 33, m.uptime, 9, Drawing.COLORS.sysSub, false, 'right');
 
-        // 1. CPU
-        const cpuSub = m.cpu.model + (m.cpu.temp !== null ? `  •  ${m.cpu.temp}°C` : '');
-        Drawing.drawSystemIcon(cr, 'cpu', 22, 51, Drawing.COLORS.blue);
-        Drawing.drawText(cr, 44, 61, 'CPU', 9.5, Drawing.COLORS.sysSub, false);
-        Drawing.drawText(cr, width - 22, 61, `${m.cpu.percent}%`, 10, Drawing.COLORS.sysText, true, 'right');
-        Drawing.drawProgressBar(cr, 22, 69, width - 44, 6, m.cpu.percent, Drawing.COLORS.blue);
-        Drawing.drawText(cr, 22, 86, cpuSub, 8.0, Drawing.COLORS.sysMuted, false);
-
-        let yOffset = 93;
-
-        // 2. GPU (only when discrete GPU present)
+        const items = [{
+            name: 'CPU', pct: m.cpu.percent, color: Drawing.COLORS.blue,
+            sub: m.cpu.temp !== null ? `${m.cpu.temp}°C` : '',
+        }];
         if (hasGpu) {
-            let gpuVal = `${m.gpu.util}%`;
-            if (m.gpu.temp !== null) gpuVal += `  •  ${m.gpu.temp}°C`;
-            let gpuSub = m.gpu.model || 'GPU';
-            if (m.gpu.used && m.gpu.total) {
-                gpuSub += `  •  ${m.gpu.used}/${m.gpu.total} MB`;
-            }
-            Drawing.drawSystemIcon(cr, 'gpu', 22, yOffset, Drawing.COLORS.green);
-            Drawing.drawText(cr, 44, yOffset + 10, 'GPU', 9.5, Drawing.COLORS.sysSub, false);
-            Drawing.drawText(cr, width - 22, yOffset + 10, gpuVal, 10, Drawing.COLORS.sysText, true, 'right');
-            Drawing.drawProgressBar(cr, 22, yOffset + 18, width - 44, 6, m.gpu.util, Drawing.COLORS.green);
-            Drawing.drawText(cr, 22, yOffset + 35, gpuSub, 8.0, Drawing.COLORS.sysMuted, false);
-            yOffset += 42;
+            items.push({
+                name: 'GPU', pct: m.gpu.util, color: Drawing.COLORS.green,
+                sub: m.gpu.temp !== null ? `${m.gpu.temp}°C` : '',
+            });
         }
+        items.push({name: 'RAM', pct: m.ram.percent, color: Drawing.COLORS.purple, sub: short(m.ram.text)});
+        items.push({name: 'SSD', pct: m.disk.percent, color: Drawing.COLORS.orange, sub: short(m.disk.text)});
 
-        // 3. RAM
-        const ramSub = `${m.ram.text}  •  Swap ${m.ram.swapPercent}%`;
-        Drawing.drawSystemIcon(cr, 'ram', 22, yOffset, Drawing.COLORS.purple);
-        Drawing.drawText(cr, 44, yOffset + 10, 'RAM', 9.5, Drawing.COLORS.sysSub, false);
-        Drawing.drawText(cr, width - 22, yOffset + 10, `${m.ram.percent}%`, 10, Drawing.COLORS.sysText, true, 'right');
-        Drawing.drawProgressBar(cr, 22, yOffset + 18, width - 44, 6, m.ram.percent, Drawing.COLORS.purple);
-        Drawing.drawText(cr, 22, yOffset + 35, ramSub, 8.0, Drawing.COLORS.sysMuted, false);
-        yOffset += 42;
+        const colW = (width - 24) / items.length;
+        items.forEach((it, i) => {
+            const cx = 12 + colW * (i + 0.5);
+            const cy = 88;
+            Drawing.drawRing(cr, cx, cy, 27, 6.5, it.pct, it.color);
+            Drawing.drawText(cr, cx, cy + 5, `${Math.round(it.pct)}%`, 13, Drawing.COLORS.sysText, true, 'center');
+            Drawing.drawText(cr, cx, 138, it.name, 11, Drawing.COLORS.sysText, true, 'center');
+            Drawing.drawText(cr, cx, 153, it.sub, 9, Drawing.COLORS.sysSub, false, 'center');
+        });
 
-        // 4. SSD
-        Drawing.drawSystemIcon(cr, 'ssd', 22, yOffset, Drawing.COLORS.orange);
-        Drawing.drawText(cr, 44, yOffset + 10, 'SSD', 9.5, Drawing.COLORS.sysSub, false);
-        Drawing.drawText(cr, width - 22, yOffset + 10, `${m.disk.percent}%`, 10, Drawing.COLORS.sysText, true, 'right');
-        Drawing.drawProgressBar(cr, 22, yOffset + 18, width - 44, 6, m.disk.percent, Drawing.COLORS.orange);
-        Drawing.drawText(cr, 22, yOffset + 35, m.disk.text, 8.0, Drawing.COLORS.sysMuted, false);
-        yOffset += 49;
-
-        // Separator
         cr.setSourceRGBA(1, 1, 1, 0.08);
         cr.setLineWidth(1);
-        cr.moveTo(22, yOffset);
-        cr.lineTo(width - 22, yOffset);
+        cr.moveTo(22, 168);
+        cr.lineTo(width - 22, 168);
         cr.stroke();
-        yOffset += 9;
 
-        // 5. Network
-        Drawing.drawSystemIcon(cr, 'network', 22, yOffset, Drawing.COLORS.cyan);
-        Drawing.drawText(cr, 44, yOffset + 10, 'Mạng', 9.5, Drawing.COLORS.sysSub, false);
-        Drawing.drawText(cr, width - 22, yOffset + 10, `↓ ${m.net.downText}    ↑ ${m.net.upText}`, 9.0, Drawing.COLORS.sysText, true, 'right');
-        Drawing.drawText(cr, 22, yOffset + 27, m.net.interface, 8.0, Drawing.COLORS.sysMuted, false);
+        Drawing.drawSystemIcon(cr, 'network', 22, 180, Drawing.COLORS.cyan);
+        Drawing.drawText(cr, 44, 192, `Mạng  ·  ${m.net.interface}`, 10, Drawing.COLORS.sysSub, false);
+        Drawing.drawText(cr, width - 22, 192, `↓ ${m.net.downText}   ↑ ${m.net.upText}`, 10, Drawing.COLORS.sysText, true, 'right');
     }
 
     destroy() {

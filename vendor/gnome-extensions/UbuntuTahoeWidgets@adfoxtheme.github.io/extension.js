@@ -6,8 +6,8 @@ import St from 'gi://St';
 import { ClockWidget } from './modules/clockWidget.js';
 import { WeatherWidget } from './modules/weatherWidget.js';
 import { SystemWidget } from './modules/systemWidget.js';
-import { LunarWidget } from './modules/lunarWidget.js';
-import { RestWidget } from './modules/restWidget.js';
+import { CalendarWidget } from './modules/calendarWidget.js';
+import { BatteryWidget } from './modules/batteryWidget.js';
 
 export default class UbuntuTahoeWidgetsExtension extends Extension {
     enable() {
@@ -69,8 +69,8 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
             this._settings.connect('changed::show-clock', () => this._rebuildAndRelayout()),
             this._settings.connect('changed::show-weather', () => this._rebuildAndRelayout()),
             this._settings.connect('changed::show-system', () => this._rebuildAndRelayout()),
-            this._settings.connect('changed::show-lunar', () => this._rebuildAndRelayout()),
-            this._settings.connect('changed::show-rest', () => this._rebuildAndRelayout()),
+            this._settings.connect('changed::show-calendar', () => this._rebuildAndRelayout()),
+            this._settings.connect('changed::show-battery', () => this._rebuildAndRelayout()),
             this._settings.connect('changed::clock-gap-x', () => this._relayout()),
             this._settings.connect('changed::clock-gap-y', () => this._relayout()),
             this._settings.connect('changed::stack-gap-x', () => this._relayout()),
@@ -90,7 +90,7 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
             this._clockWidget = null;
         }
 
-        // Stack items in order: Weather, System, Lunar, Rest
+        // Stack items in order: Weather, System, Lunar, Calendar, Battery
         // 1. Weather
         if (this._settings.get_boolean('show-weather')) {
             if (!this._weatherWidget) {
@@ -113,26 +113,21 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
             this._systemWidget = null;
         }
 
-        // 3. Lunar
-        if (this._settings.get_boolean('show-lunar')) {
-            if (!this._lunarWidget) {
-                this._lunarWidget = new LunarWidget();
-                this._stackBox.add_child(this._lunarWidget);
-            }
-        } else if (this._lunarWidget) {
-            this._lunarWidget.destroy();
-            this._lunarWidget = null;
-        }
+        // 4. Calendar
+        this._toggle('show-calendar', '_calendarWidget', () => new CalendarWidget());
+        // 5. Battery
+        this._toggle('show-battery', '_batteryWidget', () => new BatteryWidget());
+    }
 
-        // 4. Rest
-        if (this._settings.get_boolean('show-rest')) {
-            if (!this._restWidget) {
-                this._restWidget = new RestWidget();
-                this._stackBox.add_child(this._restWidget);
+    _toggle(key, prop, make) {
+        if (this._settings.get_boolean(key)) {
+            if (!this[prop]) {
+                this[prop] = make();
+                this._stackBox.add_child(this[prop]);
             }
-        } else if (this._restWidget) {
-            this._restWidget.destroy();
-            this._restWidget = null;
+        } else if (this[prop]) {
+            this[prop].destroy();
+            this[prop] = null;
         }
     }
 
@@ -198,13 +193,11 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
             this._systemWidget.destroy();
             this._systemWidget = null;
         }
-        if (this._lunarWidget) {
-            this._lunarWidget.destroy();
-            this._lunarWidget = null;
-        }
-        if (this._restWidget) {
-            this._restWidget.destroy();
-            this._restWidget = null;
+        for (const prop of ['_calendarWidget', '_batteryWidget']) {
+            if (this[prop]) {
+                this[prop].destroy();
+                this[prop] = null;
+            }
         }
 
         if (this._stackBox) {

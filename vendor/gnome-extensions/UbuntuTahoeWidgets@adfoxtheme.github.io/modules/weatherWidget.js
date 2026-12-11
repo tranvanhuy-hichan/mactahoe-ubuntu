@@ -5,13 +5,14 @@ import GObject from 'gi://GObject';
 import Clutter from 'gi://Clutter';
 import * as Drawing from './drawing.js';
 import { fetchWeather } from './openweather.js';
+import { getTodayLunar } from './lunarCalc.js';
 
 export const WeatherWidget = GObject.registerClass(
 class WeatherWidget extends St.DrawingArea {
     _init(settings) {
         super._init({
             width: 340,
-            height: 210,
+            height: 184,
             reactive: true,
             track_hover: true,
         });
@@ -79,7 +80,7 @@ class WeatherWidget extends St.DrawingArea {
     _onRepaint(area) {
         const cr = area.get_context();
         const width = 340;
-        const height = 210;
+        const height = 184;
 
         // Card background with blue gradient and sheen
         Drawing.drawCard(
@@ -90,33 +91,48 @@ class WeatherWidget extends St.DrawingArea {
         );
 
         // Halo circle behind icon
+        cr.newPath();
         cr.setSourceRGBA(1, 1, 1, 0.07);
-        cr.arc(width - 72, 64, 52, 0, 2 * Math.PI);
+        cr.arc(width - 62, 52, 40, 0, 2 * Math.PI);
         cr.fill();
 
-        // Weather text
         const d = this._weatherData;
-        Drawing.drawText(cr, 22, 33, d.city || 'Hà Nội', 14, Drawing.COLORS.white, true, 'left', 'SF Pro Display');
-        Drawing.drawText(cr, 22, 50, d.date || '', 9, Drawing.COLORS.weatherSub, false, 'left');
+        Drawing.drawText(cr, 22, 32, d.city || 'Hà Nội', 14, Drawing.COLORS.white, true, 'left', 'SF Pro Display');
+        Drawing.drawText(cr, 22, 48, d.date || '', 9, Drawing.COLORS.weatherSub, false, 'left');
 
-        Drawing.drawText(cr, 22, 111, (d.temp || '--') + '°', 52, Drawing.COLORS.white, true, 'left', 'SF Pro Display');
-        Drawing.drawText(cr, 22, 132, d.condition || 'Đang tải…', 11.5, Drawing.COLORS.weatherSub, false);
-
-        Drawing.drawText(
-            cr, 22, 154,
-            `H:${d.high || '--'}°    L:${d.low || '--'}°`,
-            10, Drawing.COLORS.weatherSub, false
-        );
+        Drawing.drawText(cr, 22, 96, (d.temp || '--') + '°', 42, Drawing.COLORS.white, true, 'left', 'SF Pro Display');
+        Drawing.drawText(cr, 22, 116, d.condition || 'Đang tải…', 11, Drawing.COLORS.weatherSub, false);
+        Drawing.drawText(cr, width - 22, 116, `H:${d.high || '--'}°  L:${d.low || '--'}°`,
+            10, Drawing.COLORS.weatherSub, false, 'right');
 
         Drawing.drawText(
-            cr, 22, 174,
-            `Cảm giác ${d.feels || '--'}°   •   Độ ẩm ${d.humidity || '--'}%   •   Gió ${d.wind || '--'} km/h`,
-            8.2, Drawing.COLORS.weatherMuted, false
+            cr, 22, 136,
+            `Cảm giác ${d.feels || '--'}°  •  Độ ẩm ${d.humidity || '--'}%  •  Gió ${d.wind || '--'} km/h`,
+            8.6, Drawing.COLORS.weatherMuted, false
         );
+
+        // Separator + lunar date
+        cr.newPath();
+        cr.setSourceRGBA(1, 1, 1, 0.18);
+        cr.setLineWidth(1);
+        cr.moveTo(22, 146.5);
+        cr.lineTo(width - 22, 146.5);
+        cr.stroke();
+
+        const key = new Date().toDateString();
+        if (this._lunarKey !== key) {
+            this._lunarKey = key;
+            this._lunar = getTodayLunar();
+        }
+        const l = this._lunar;
+        Drawing.drawText(cr, 22, 168, 'Âm lịch', 9, Drawing.COLORS.weatherMuted, false);
+        Drawing.drawText(cr, width - 22, 168,
+            `${l.lunarDay} tháng ${l.lunarMonth}${l.lunarLeap ? ' nhuận' : ''}  ·  ${l.yearName}`,
+            11, Drawing.COLORS.white, true, 'right');
 
         // Icon
         if (d.iconPath) {
-            Drawing.drawImage(cr, d.iconPath, width - 122, 16, 96);
+            Drawing.drawImage(cr, d.iconPath, width - 110, 4, 96);
         }
     }
 

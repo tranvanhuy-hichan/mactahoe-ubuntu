@@ -30,10 +30,10 @@ export default class UbuntuTahoeWidgetsPreferences extends ExtensionPreferences 
         };
 
         addSwitch('Đồng hồ lớn', 'Hiển thị đồng hồ số kính mờ bên trái màn hình', 'show-clock');
-        addSwitch('Thời tiết', 'Dự báo nhiệt độ và thời tiết với icon MacTahoe', 'show-weather');
+        addSwitch('Thời tiết & âm lịch', 'Thời tiết kèm ngày âm lịch Việt Nam', 'show-weather');
         addSwitch('Hệ thống', 'Giám sát CPU, GPU, RAM, SSD và mạng', 'show-system');
-        addSwitch('Âm lịch', 'Lịch âm Việt Nam và can chi hôm nay', 'show-lunar');
-        addSwitch('Nhắc nghỉ', 'Theo dõi thời gian và nhắc nhở nghỉ ngơi', 'show-rest');
+        addSwitch('Lịch tháng', 'Lịch dương lịch của tháng hiện tại', 'show-calendar');
+        addSwitch('Pin', 'Mức pin, trạng thái sạc và thời gian còn lại', 'show-battery');
 
         // Group 2: Cấu hình thời tiết OpenWeather
         const weatherGroup = new Adw.PreferencesGroup({

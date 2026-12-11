@@ -126,6 +126,25 @@ export function drawProgressBar(cr, x, y, w, h, percent, color) {
     cr.fill();
 }
 
+export function drawRing(cr, cx, cy, r, lineWidth, percent, color) {
+    percent = Math.max(0, Math.min(100, Number(percent) || 0));
+    cr.save();
+    cr.newPath();
+    cr.setLineWidth(lineWidth);
+    cr.setLineCap(cairo.LineCap.ROUND);
+    cr.setSourceRGBA(1, 1, 1, 0.11);
+    cr.arc(cx, cy, r, 0, 2 * Math.PI);
+    cr.stroke();
+    cr.newPath();
+    if (percent > 0) {
+        const start = -Math.PI / 2;
+        cr.setSourceRGBA(color[0], color[1], color[2], color[3] !== undefined ? color[3] : 1);
+        cr.arc(cx, cy, r, start, start + (2 * Math.PI * percent) / 100);
+        cr.stroke();
+    }
+    cr.restore();
+}
+
 export function drawSystemIcon(cr, kind, x, y, color) {
     cr.save();
     cr.translate(x, y);

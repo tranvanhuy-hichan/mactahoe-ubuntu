@@ -10,12 +10,13 @@ const ART_STYLE = 'border-radius: 13px; background-color: rgba(255, 255, 255, 0.
 
 export const DynamicIsland = GObject.registerClass(
 class TahoeDynamicIsland extends St.BoxLayout {
-    _init(settings, monitorIndex) {
+    _init(settings, monitorIndex, manager) {
         this._settings = settings;
+        this._manager = manager;
         this._index = monitorIndex;
         super._init({
             style_class: 'tahoe-dynamic-island',
-            style: 'min-height: 30px; color: #f5f8f6; background-color: rgba(8, 12, 16, 0.94); ' +
+            style: 'min-height: 30px; color: #f5f8f6; background-color: rgb(8, 12, 16); ' +
                 'border: 1px solid rgba(210, 230, 225, 0.30); border-radius: 18px; ' +
                 'spacing: 12px; padding: 5px 15px;',
         });
@@ -79,7 +80,32 @@ class TahoeDynamicIsland extends St.BoxLayout {
         });
         // Text boxes reserve room for descenders, so digits sit a little high.
         this._idleTime.translation_y = 1;
-        this._idle.add_child(this._idleTime);
+        this._notifySettings = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
+        this._dndIcon = new St.Icon({
+            icon_name: 'notifications-disabled-symbolic', icon_size: 17, visible: false,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._idle.add_child(this._dndIcon);
+        this._dndSignal = this._notifySettings.connect('changed::show-banners', () => this._syncDnd());
+        this._syncDnd();
+        this._timerChip = new St.Button({
+            visible: false, can_focus: false,
+            style: 'padding: 1px 9px; border-radius: 11px; background-color: rgba(126, 224, 138, 0.20);',
+            y_align: Clutter.ActorAlign.CENTER,
+            accessible_name: 'Hủy hẹn giờ',
+            child: new St.Label({
+                style: 'font-size: 14px; font-weight: bold; color: #7ee08a;',
+                y_align: Clutter.ActorAlign.CENTER,
+            }),
+        });
+        this._timerChip.connect('clicked', () => this._manager?.cancelTimer());
+        this._idle.add_child(this._timerChip);
+        const timeButton = new St.Button({
+            child: this._idleTime, can_focus: false, style: 'padding: 0;',
+            accessible_name: 'Đặt hẹn giờ',
+        });
+        timeButton.connect('clicked', () => this._setPicker(!this._picker.visible));
+        this._idle.add_child(timeButton);
         this._netIcon = new St.Icon({
             icon_size: 17, icon_name: 'network-wireless-symbolic',
             y_align: Clutter.ActorAlign.CENTER,
@@ -123,13 +149,32 @@ class TahoeDynamicIsland extends St.BoxLayout {
         });
         this.add_child(this._notice);
 
+        this._picker = new St.BoxLayout({visible: false, style: 'spacing: 8px;', y_align: Clutter.ActorAlign.CENTER});
+        this._picker.add_child(new St.Label({
+            text: 'Hẹn giờ', style: 'font-size: 13px; font-weight: bold; margin-right: 4px;',
+            y_align: Clutter.ActorAlign.CENTER,
+        }));
+        for (const minutes of [5, 10, 15, 20, 30, 60]) {
+            const button = new St.Button({
+                label: `${minutes} ph`, can_focus: false,
+                style: 'padding: 3px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; ' +
+                    'background-color: rgba(255,255,255,0.16);',
+            });
+            button.connect('clicked', () => {
+                this._manager?.startTimer(minutes);
+                this._setPicker(false);
+            });
+            this._picker.add_child(button);
+        }
+        this.add_child(this._picker);
+
         this._battery = new St.BoxLayout({style: 'spacing: 5px;', y_align: Clutter.ActorAlign.CENTER, visible: false});
         this._batteryIcon = new St.Icon({icon_size: 17});
         this._batteryLabel = new St.Label({
             style: 'font-size: 15px; font-weight: bold;',
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this._batteryLabel.translation_y = 1;
+        this._batteryLabel.translation_y = -1;
         this._battery.add_child(this._batteryIcon);
         this._battery.add_child(this._batteryLabel);
         this.add_child(this._battery);
@@ -138,6 +183,10 @@ class TahoeDynamicIsland extends St.BoxLayout {
         this.reactive = true;
         this._lastPress = 0;
         this.connect('button-press-event', (_actor, event) => {
+            if (event.get_button?.() === Clutter.BUTTON_SECONDARY) {
+                this._toggleDnd();
+                return Clutter.EVENT_STOP;
+            }
             if (event.get_button?.() !== Clutter.BUTTON_PRIMARY)
                 return Clutter.EVENT_PROPAGATE;
             const now = GLib.get_monotonic_time();
@@ -329,11 +378,11 @@ class TahoeDynamicIsland extends St.BoxLayout {
         const player = this._player;
         const key = player ? [player.trackTitle, player.trackCoverUrl, player.status,
             player.canGoPrevious, player.canGoNext, player.app?.get_id?.()].join('|') : '';
-        const state = `${key}#${this._feedback.visible}#${this._notice.visible}`;
+        const state = `${key}#${this._feedback.visible}#${this._notice.visible}#${this._picker.visible}`;
         if (state === this._syncState)
             return;
         this._syncState = state;
-        const covered = this._feedback.visible || this._notice.visible;
+        const covered = this._feedback.visible || this._notice.visible || this._picker.visible;
         this._mediaBox.visible = Boolean(player && !covered);
         this._idle.visible = !covered;
         this._syncChrome();
@@ -428,6 +477,46 @@ class TahoeDynamicIsland extends St.BoxLayout {
         return Boolean(this._settings?.get_value('island-pinned-monitors').deepUnpack().includes(this._index));
     }
 
+    _syncDnd() {
+        this._dndIcon.visible = !this._notifySettings.get_boolean('show-banners');
+    }
+
+    // Right-click: Do Not Disturb on / off.
+    _toggleDnd() {
+        const quiet = this._notifySettings.get_boolean('show-banners');
+        this._notifySettings.set_boolean('show-banners', !quiet);
+        this.showNotice(quiet ? 'Không làm phiền: Bật' : 'Không làm phiền: Tắt',
+            quiet ? 'Thông báo ứng dụng được tạm ẩn' : 'Thông báo hiện lại bình thường',
+            Gio.ThemedIcon.new(quiet ? 'notifications-disabled-symbolic' : 'preferences-system-notifications-symbolic'));
+    }
+
+    setTimer(seconds) {
+        const active = seconds !== null && seconds !== undefined;
+        this._timerChip.visible = active;
+        if (!active)
+            return;
+        const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), sec = seconds % 60;
+        const two = n => String(n).padStart(2, '0');
+        this._timerChip.child.text = h ? `${h}:${two(m)}:${two(sec)}` : `${two(m)}:${two(sec)}`;
+    }
+
+    _setPicker(show) {
+        if (this._pickerTimer)
+            GLib.source_remove(this._pickerTimer);
+        this._pickerTimer = 0;
+        if (show) {
+            this._notice.hide();
+            this._feedback.hide();
+            this._pickerTimer = GLib.timeout_add_once(GLib.PRIORITY_DEFAULT, 6000, () => {
+                this._pickerTimer = 0;
+                this._setPicker(false);
+            });
+        }
+        this._picker.visible = show;
+        this._syncState = null;
+        this._sync();
+    }
+
     _togglePin() {
         const list = this._settings.get_value('island-pinned-monitors').deepUnpack()
             .filter(i => i !== this._index);
@@ -449,7 +538,7 @@ class TahoeDynamicIsland extends St.BoxLayout {
 
     // Battery and pin are hidden while a notice or volume bar takes the island.
     _syncChrome() {
-        const covered = this._feedback.visible || this._notice.visible;
+        const covered = this._feedback.visible || this._notice.visible || this._picker.visible;
         this._battery.visible = Boolean(this._hasBattery) && !covered;
     }
 
@@ -579,6 +668,8 @@ class TahoeDynamicIsland extends St.BoxLayout {
         this._interfaceSettings = null;
         if (this._pinSignal)
             this._settings?.disconnect(this._pinSignal);
+        if (this._dndSignal)
+            this._notifySettings?.disconnect(this._dndSignal);
         if (this._batteryTimer)
             GLib.source_remove(this._batteryTimer);
         if (this._waveTimer)
@@ -590,6 +681,8 @@ class TahoeDynamicIsland extends St.BoxLayout {
             GLib.source_remove(this._feedbackTimer);
         if (this._noticeTimer)
             GLib.source_remove(this._noticeTimer);
+        if (this._pickerTimer)
+            GLib.source_remove(this._pickerTimer);
         Main.layoutManager.disconnect(this._layoutSignal);
         global.display.disconnect(this._fullscreenSignal);
         this._overviewSignals.forEach(id => Main.overview.disconnect(id));
@@ -661,6 +754,41 @@ export class IslandManager {
         this._islands.forEach(island => island.showNotice(title, body, gicon));
     }
 
+    startTimer(minutes) {
+        this._timerEnd = GLib.get_monotonic_time() + minutes * 60 * 1000000;
+        this._tickTimer();
+        if (!this._timerSource)
+            this._timerSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => this._tickTimer());
+    }
+
+    cancelTimer() {
+        this._timerEnd = null;
+        this._tickTimer();
+    }
+
+    _tickTimer() {
+        if (!this._timerEnd) {
+            this._islands.forEach(island => island.setTimer(null));
+            this._timerSource = 0;
+            return GLib.SOURCE_REMOVE;
+        }
+        const remaining = Math.ceil((this._timerEnd - GLib.get_monotonic_time()) / 1000000);
+        if (remaining > 0) {
+            this._islands.forEach(island => island.setTimer(remaining));
+            return GLib.SOURCE_CONTINUE;
+        }
+        this._timerEnd = null;
+        this._islands.forEach(island => island.setTimer(null));
+        this._notifyAll('Hết giờ', 'Hẹn giờ đã kết thúc', Gio.ThemedIcon.new('alarm-symbolic'));
+        try {
+            global.display.get_sound_player().play_from_theme('alarm-clock-elapsed', 'Hẹn giờ', null);
+        } catch (e) {
+            // No sound theme; the notice is still shown.
+        }
+        this._timerSource = 0;
+        return GLib.SOURCE_REMOVE;
+    }
+
     _primaryIsland() {
         return this._islands.find(i => i._index === Main.layoutManager.primaryIndex) ?? this._islands[0];
     }
@@ -684,12 +812,26 @@ export class IslandManager {
     _watchSystem() {
         this._proxies = [];
         let lastState = null;
+        let lastPercent = null;
         this._proxy(Gio.BusType.SYSTEM, 'org.freedesktop.UPower',
             '/org/freedesktop/UPower/devices/DisplayDevice', 'org.freedesktop.UPower.Device',
             (proxy, changed, initial) => {
                 const state = proxy.get_cached_property('State')?.unpack();
                 const island = this._primaryIsland();
                 island?._updateBattery();
+                const level = Math.round(proxy.get_cached_property('Percentage')?.unpack() ?? 100);
+                // Low battery: warn once as the charge crosses 20% and again at 10%.
+                if (!initial && state === 2 && lastPercent !== null) {
+                    for (const threshold of [10, 20]) {
+                        if (lastPercent > threshold && level <= threshold) {
+                            this._notifyAll(threshold === 10 ? 'Pin rất yếu' : 'Pin yếu',
+                                `Còn ${level}%, hãy cắm sạc`,
+                                Gio.ThemedIcon.new('battery-caution-symbolic'));
+                            break;
+                        }
+                    }
+                }
+                lastPercent = level;
                 if (initial || state === undefined || !('State' in changed)) {
                     if (initial)
                         lastState = state;
@@ -764,11 +906,14 @@ export class IslandManager {
     _build() {
         this._islands.forEach(island => island.destroy());
         this._islands = Main.layoutManager.monitors.map((_m, index) =>
-            new DynamicIsland(this._settings, index));
+            new DynamicIsland(this._settings, index, this));
     }
 
     destroy() {
         this._destroyed = true;
+        if (this._timerSource)
+            GLib.source_remove(this._timerSource);
+        this._timerSource = 0;
         for (const [proxy, id] of this._proxies ?? [])
             proxy.disconnect(id);
         this._proxies = [];

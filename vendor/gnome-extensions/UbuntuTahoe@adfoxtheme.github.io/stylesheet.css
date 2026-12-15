@@ -42,12 +42,6 @@
 }
 /*** PANEL ***/
 
-#panel {
-    background: transparent !important;
-    background-color: transparent !important;
-    box-shadow: none !important;
-}
-
 /*
 * `.transparent-panel`
 */

@@ -29,7 +29,7 @@ export default class UbuntuTahoeWidgetsPreferences extends ExtensionPreferences 
             widgetGroup.add(row);
         };
 
-        addSwitch('Đồng hồ lớn', 'Hiển thị đồng hồ số kính mờ bên trái màn hình', 'show-clock');
+        addSwitch('Đồng hồ lớn', 'Hiển thị đồng hồ số trên màn hình', 'show-clock');
         addSwitch('Thời tiết & âm lịch', 'Thời tiết kèm ngày âm lịch Việt Nam', 'show-weather');
         addSwitch('Hệ thống', 'Giám sát CPU, GPU, RAM, SSD và mạng', 'show-system');
         addSwitch('Lịch tháng', 'Lịch dương lịch của tháng hiện tại', 'show-calendar');
@@ -81,6 +81,13 @@ export default class UbuntuTahoeWidgetsPreferences extends ExtensionPreferences 
             description: 'Khoảng cách hiển thị widget trên màn hình desktop',
         });
         page.add(posGroup);
+
+        const centerClock = new Adw.SwitchRow({
+            title: 'Căn giữa đồng hồ lớn',
+            subtitle: 'Khi tắt, vị trí đồng hồ dùng lề trái bên dưới',
+        });
+        settings.bind('center-clock', centerClock, 'active', Gio.SettingsBindFlags.DEFAULT);
+        posGroup.add(centerClock);
 
         const addSpin = (title, key, lower, upper, step) => {
             const row = new Adw.SpinRow({

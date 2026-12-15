@@ -57,7 +57,7 @@ Bộ giao diện macOS Tahoe hoàn chỉnh cùng các tiện ích mở rộng đ
 ## Thành phần giao diện
 
 - Theme GTK/GNOME Shell, bộ icon MacTahoe, con trỏ, font SF và wallpaper tạo phần giao diện nền.
-- Topbar dùng kiểu trong suốt vĩnh viễn (`#panel` trong CSS); không cần bật blur để có nền trong suốt.
+- Topbar trên desktop dùng nền xám bán trong suốt do theme GNOME Shell đặt.
 - Firefox bo góc 24 px khi cửa sổ ở trạng thái thường (chuẩn macOS Tahoe) và bỏ bo góc khi phóng tối đa; loại bỏ viền đen ngoài khung CSD.
 - **UbuntuTahoe** là tiện ích giao diện hợp nhất độc quyền cho bộ theme, tích hợp sẵn Global Menu, chuyển đồng hồ sang góc phải, hiệu ứng mờ kính Overview & thư mục ứng dụng và bộ gõ. Người dùng chỉ cần một công tắc bật duy nhất mà không cần cài đặt nhiều extension riêng rẽ.
 - **UbuntuTahoeDock** là tiện ích Dock độc quyền chuẩn phong cách macOS Tahoe (nổi ở đáy màn hình, bo cong kính mờ, đèn báo 1 chấm tròn DOT, tự ẩn thông minh, có thanh trượt chỉnh kích thước icon). Nhờ có UbuntuTahoeDock, bộ giao diện hoàn toàn độc lập và không phụ thuộc vào Ubuntu Dock của hệ thống, tương thích mượt mà trên mọi bản phân phối Linux dùng GNOME.
@@ -107,7 +107,7 @@ cd "$HOME/mactahoe-ubuntu" && ./install-gdm.sh
 >
 > Lệnh khôi phục trên giả định repo nằm ở `~/mactahoe-ubuntu`; nếu lưu ở chỗ khác, thay bằng đường dẫn repo thực tế. Nếu lần chạy dừng ở bước kiểm tra/biên dịch trước khi áp dụng, GDM chưa bị thay đổi.
 
-Bộ widget desktop được tích hợp trực tiếp qua tiện ích mở rộng **UbuntuTahoeWidgets**, hoàn toàn không cần cài đặt Conky hay chạy tiến trình nền bên ngoài. Người dùng có thể tùy chỉnh bật/tắt từng widget (Đồng hồ lớn, Thời tiết OpenWeather, Hệ thống, Âm lịch, Nhắc nghỉ), nhập API Key và căn lề ngay trong ứng dụng **Tiện ích mở rộng (Extension Manager)**.
+Bố cục mặc định ẩn thanh GNOME phía trên và đặt dock gọn ở đáy màn hình. Dynamic Island nằm giữa mép trên. Đồng hồ số lớn nằm ở góc trên bên trái, còn các thẻ thời tiết, hệ thống, lịch âm dương và pin xếp dọc bên phải và tự thu nhỏ khi màn hình thấp.
 
 ### Sau khi cài
 
@@ -127,23 +127,20 @@ Bấm vào nút **Bánh răng (Cài đặt)** cạnh `UbuntuTahoeDock` (hoặc c
   - *Ẩn khi ứng dụng full:* Tự động ẩn thông minh khi cửa sổ phóng to tối đa hoặc toàn màn hình.
   - *Luôn ẩn:* Luôn ẩn dưới mép màn hình, chỉ xuất hiện khi rê chuột tới.
   - *Luôn hiển thị:* Dock nổi cố định trên ứng dụng chuẩn macOS, không làm co cửa sổ và không chừa khoảng trống bên dưới.
-- **Kích thước Dock:** Thanh trượt điều chỉnh kích thước biểu tượng Dock (mặc định chuẩn 45px).
+- **Kích thước Dock:** Thanh trượt điều chỉnh kích thước biểu tượng, mặc định 28 px sau khi cài bộ giao diện.
+- **Ẩn thanh GNOME phía trên:** Ẩn thanh trên trong phiên làm việc. Cài đặt nhanh, lịch và thông báo mở từ dock.
+- **Dock gọn với trạng thái hệ thống:** Hiển thị mạng, âm lượng, pin và ngày giờ trên dock dưới đáy.
+- **Dynamic Island:** Mở Cài đặt nhanh và thông báo, hiển thị mức âm lượng hoặc độ sáng khi điều chỉnh và điều khiển trình phát media mà GNOME nhận diện. Nút chuyển bài xuất hiện khi trình phát hỗ trợ.
 
 #### 2. Widget Desktop (UbuntuTahoeWidgets)
 Bấm vào nút **Bánh răng (Cài đặt)** cạnh `UbuntuTahoeWidgets` (hoặc chạy lệnh: `gnome-extensions prefs UbuntuTahoeWidgets@adfoxtheme.github.io`):
-- **Bật / Tắt từng widget:** Có công tắc độc lập cho từng widget:
-  - *Đồng hồ lớn (Clock):* Đồng hồ số viền kính phong cách macOS Tahoe đặt bên trái.
-  - *Thời tiết (Weather):* Thông tin thời tiết chi tiết, nhiệt độ, độ ẩm và gió.
-  - *Giám sát hệ thống (System Metrics):* Trực quan hóa tải CPU (tự động nhận diện tên chip), GPU (tự động nhận diện card rời NVIDIA & AMD Radeon RX, tự động ẩn gọn gàng khi chỉ dùng card onboard iGPU), RAM, ổ cứng SSD và tốc độ mạng.
-  - *Âm lịch Việt Nam (Lunar Calendar):* Lịch âm truyền thống Việt Nam.
-  - *Nhắc nhở nghỉ ngơi (Rest Reminder):* Theo dõi thời gian làm việc và nhắc nhở nghỉ ngơi.
-  *(Khi tắt một widget bên phải, các widget còn lại sẽ tự động dồn lên, không để lại khoảng trống trên màn hình).*
+- **Bật / Tắt từng widget:** Có công tắc riêng cho đồng hồ số lớn, thời tiết, hệ thống, lịch âm dương và pin. Thẻ hệ thống hiển thị CPU, RAM, ổ đĩa, mạng và GPU rời khi nhận diện được.
 - **Cấu hình thời tiết OpenWeather:**
   - Nhập **API Key OpenWeather** cá nhân (nếu để trống, tiện ích sẽ tự động dùng nguồn dữ liệu Open-Meteo miễn phí).
   - Đặt **Tên thành phố** (ví dụ: `Hà Nội`, `Hồ Chí Minh`, `Đà Nẵng`...).
   - Điều chỉnh chu kỳ làm mới dữ liệu (mặc định 15 phút).
 - **Căn chỉnh vị trí & lề màn hình:**
-  - Tùy chỉnh khoảng cách lề trái và lề trên của Đồng hồ lớn.
+  - Căn đồng hồ lớn ở giữa hoặc dùng lề trái riêng. Có thể điều chỉnh lề trên trong cả hai chế độ.
   - Tùy chỉnh khoảng cách lề phải và lề trên của Cụm widget để vừa vặn hoàn hảo với mọi độ phân giải màn hình.
 
 #### 3. Tìm kiếm Spotlight (UbuntuTahoeSpotlight)

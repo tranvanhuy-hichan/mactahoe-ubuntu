@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist gettext-domain="gnome-shell-extensions">
   <schema id="org.gnome.shell.extensions.ubuntutahoewidgets" path="/org/gnome/shell/extensions/ubuntutahoewidgets/">
+    <key name="center-clock" type="b">
+      <default>false</default>
+      <summary>Căn đồng hồ lớn giữa màn hình</summary>
+    </key>
     <key name="show-clock" type="b">
       <default>true</default>
       <summary>Hiển thị đồng hồ lớn</summary>

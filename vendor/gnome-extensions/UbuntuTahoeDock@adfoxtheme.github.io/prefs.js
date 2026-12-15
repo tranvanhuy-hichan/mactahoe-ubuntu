@@ -102,6 +102,25 @@ export default class UbuntuTahoeDockPreferences extends ExtensionPreferences {
         });
         page.add(group);
 
+        const compactRow = new Adw.SwitchRow({
+            title: 'Dock gọn với trạng thái hệ thống',
+            subtitle: 'Đặt mạng, âm lượng, pin và ngày giờ ở cuối thanh Dock dưới màn hình',
+        });
+        settings.bind('compact-status-strip', compactRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(compactRow);
+        const panelRow = new Adw.SwitchRow({
+            title: 'Ẩn thanh GNOME phía trên',
+            subtitle: 'Mở Cài đặt nhanh, lịch và thông báo từ thanh Dock',
+        });
+        settings.bind('hide-top-bar', panelRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(panelRow);
+        const islandRow = new Adw.SwitchRow({
+            title: 'Dynamic Island',
+            subtitle: 'Điều khiển media, mở thông báo và Cài đặt nhanh, xem mức âm lượng hoặc độ sáng',
+        });
+        settings.bind('dynamic-island', islandRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(islandRow);
+
         const iconSizeRow = new Adw.ActionRow({
             title: 'Kích thước biểu tượng',
             subtitle: 'Mặc định chuẩn macOS Tahoe là 45px',

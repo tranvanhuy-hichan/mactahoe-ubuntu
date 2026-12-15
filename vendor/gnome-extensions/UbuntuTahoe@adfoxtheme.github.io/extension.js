@@ -5,6 +5,8 @@ import { TahoeClockManager, TahoeActivitiesManager } from './modules/clock.js';
 import { TahoeGlobalMenuManager } from './modules/globalmenu/manager.js';
 import { TahoeKimpanelManager } from './modules/kimpanel/manager.js';
 import { TahoeBlurManager } from './modules/blur/manager.js';
+import { TahoeQuickWidgetsManager } from './modules/widgets.js';
+import { TahoeQuickSettingsManager } from './modules/quicksettings.js';
 
 export default class UbuntuTahoeExtension extends Extension {
     constructor(metadata) {
@@ -14,6 +16,8 @@ export default class UbuntuTahoeExtension extends Extension {
         this._globalMenuManager = null;
         this._kimpanelManager = null;
         this._blurManager = null;
+        this._quickManager = null;
+        this._widgetsManager = null;
         this._suiteSettings = null;
     }
 
@@ -100,11 +104,21 @@ export default class UbuntuTahoeExtension extends Extension {
             console.error('[UbuntuTahoe] Failed to enable Blur Manager:', err);
         }
 
+        this._quickSettingsId = this._suiteSettings.connect('changed::show-quick-settings-extras',
+            () => this._syncQuickSettingsExtras());
+        this._syncQuickSettingsExtras();
+
         console.log('[UbuntuTahoe] macOS Tahoe suite enabled successfully.');
     }
 
     disable() {
         console.log('[UbuntuTahoe] Disabling macOS Tahoe suite...');
+
+        if (this._quickSettingsId) {
+            this._suiteSettings.disconnect(this._quickSettingsId);
+            this._quickSettingsId = 0;
+        }
+        this._disableQuickSettingsExtras();
 
         if (this._blurManager) {
             try {
@@ -153,5 +167,34 @@ export default class UbuntuTahoeExtension extends Extension {
 
         this._suiteSettings = null;
         console.log('[UbuntuTahoe] macOS Tahoe suite disabled successfully.');
+    }
+
+    _syncQuickSettingsExtras() {
+        if (!this._suiteSettings.get_boolean('show-quick-settings-extras')) {
+            this._disableQuickSettingsExtras();
+            return;
+        }
+        if (this._quickManager || this._widgetsManager)
+            return;
+        try {
+            this._quickManager = new TahoeQuickSettingsManager();
+            this._quickManager.enable();
+            this._widgetsManager = new TahoeQuickWidgetsManager();
+            this._widgetsManager.enable();
+        } catch (err) {
+            this._disableQuickSettingsExtras();
+            console.error('[UbuntuTahoe] Failed to add Quick Settings extras:', err);
+        }
+    }
+
+    _disableQuickSettingsExtras() {
+        for (const key of ['_widgetsManager', '_quickManager']) {
+            try {
+                this[key]?.disable();
+            } catch (err) {
+                console.error('[UbuntuTahoe] Error disabling Quick Settings extras:', err);
+            }
+            this[key] = null;
+        }
     }
 }

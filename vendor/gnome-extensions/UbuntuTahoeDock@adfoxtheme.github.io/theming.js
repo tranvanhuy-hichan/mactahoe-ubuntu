@@ -256,6 +256,18 @@ export class ThemeManager {
         this._dash._background.set_style(null);
         this._transparency.disable();
 
+        if (this._dash.has_style_class_name('tahoe-compact-dock')) {
+            // The stylesheet is not always loaded, so paint the pill directly.
+            const Color = Clutter.Color ?? Cogl.Color;
+            const [ok, color] = Color.from_string(settings.backgroundColor);
+            const rgb = ok ? `${color.red}, ${color.green}, ${color.blue}` : '21, 22, 26';
+            this._dash._background.set_style(
+                `background-color: rgba(${rgb}, ${settings.backgroundOpacity}); ` +
+                'border: 1px solid rgba(220, 235, 230, 0.30); border-radius: 22px; ' +
+                'box-shadow: none;');
+            return;
+        }
+
         // If built-in theme is enabled do nothing else
         if (settings.applyCustomTheme)
             return;
@@ -302,7 +314,8 @@ export class ThemeManager {
     }
 
     _bindSettingsChanges() {
-        const keys = ['transparency-mode',
+        const keys = ['compact-status-strip',
+            'transparency-mode',
             'customize-alphas',
             'min-alpha',
             'max-alpha',

@@ -71,6 +71,7 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
             this._settings.connect('changed::show-system', () => this._rebuildAndRelayout()),
             this._settings.connect('changed::show-calendar', () => this._rebuildAndRelayout()),
             this._settings.connect('changed::show-battery', () => this._rebuildAndRelayout()),
+            this._settings.connect('changed::center-clock', () => this._relayout()),
             this._settings.connect('changed::clock-gap-x', () => this._relayout()),
             this._settings.connect('changed::clock-gap-y', () => this._relayout()),
             this._settings.connect('changed::stack-gap-x', () => this._relayout()),
@@ -140,24 +141,36 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor) return;
 
-        // Clock layout (left)
+        const centered = this._settings.get_boolean('center-clock');
+        const stackGapX = Math.min(this._settings.get_int('stack-gap-x'), monitor.width / 5);
+        const stackGapY = Math.min(this._settings.get_int('stack-gap-y'), monitor.height / 2);
+        const [, , stackWidth, stackHeight] = this._stackBox.get_preferred_size();
+        const maxStackWidth = centered && this._clockWidget
+            ? monitor.width * 0.38 - stackGapX : monitor.width * 0.40;
+        const stackScale = Math.max(0, Math.min(1, maxStackWidth / Math.max(1, stackWidth),
+            (monitor.height - stackGapY - 64) / Math.max(1, stackHeight)));
+        const rightWidth = stackWidth * stackScale;
+        this._stackBox.set_scale(stackScale, stackScale);
+        this._stackBox.set_position(
+            Math.round(monitor.x + monitor.width - rightWidth - stackGapX),
+            Math.round(monitor.y + stackGapY)
+        );
+
         if (this._clockWidget) {
             const clockGapX = this._settings.get_int('clock-gap-x');
             const clockGapY = this._settings.get_int('clock-gap-y');
+            const clockWidth = this._clockWidget.width;
+            const freeRight = stackWidth > 0 ? rightWidth + stackGapX + 12 : 0;
+            const centeredWidth = monitor.width - 2 * freeRight;
+            const clockScale = centered ? Math.min(1, Math.max(0.15, centeredWidth / clockWidth)) : 1;
+            const clockX = centered ? (monitor.width - clockWidth * clockScale) / 2 : clockGapX;
+            this._clockWidget.setCentered(centered);
+            this._clockWidget.set_scale(clockScale, clockScale);
             this._clockWidget.set_position(
-                monitor.x + clockGapX,
+                Math.round(monitor.x + clockX),
                 monitor.y + clockGapY
             );
         }
-
-        // Stack layout (right)
-        const stackGapX = this._settings.get_int('stack-gap-x');
-        const stackGapY = this._settings.get_int('stack-gap-y');
-        const stackWidth = 340;
-        this._stackBox.set_position(
-            monitor.x + monitor.width - stackWidth - stackGapX,
-            monitor.y + stackGapY
-        );
     }
 
     disable() {

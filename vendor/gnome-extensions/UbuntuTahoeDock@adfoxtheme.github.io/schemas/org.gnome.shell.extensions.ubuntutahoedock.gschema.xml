@@ -51,6 +51,22 @@
     <value value='9' nick='DOT'/>
   </enum>
   <schema path="/org/gnome/shell/extensions/ubuntutahoedock/" id="org.gnome.shell.extensions.ubuntutahoedock">
+    <key type="b" name="hide-top-bar">
+      <default>false</default>
+      <summary>Ẩn thanh GNOME phía trên</summary>
+    </key>
+    <key type="b" name="dynamic-island">
+      <default>false</default>
+      <summary>Dynamic Island điều khiển trình phát</summary>
+    </key>
+    <key type="ai" name="island-pinned-monitors">
+      <default>[]</default>
+      <summary>Các màn hình đã ghim Dynamic Island</summary>
+    </key>
+    <key type="b" name="compact-status-strip">
+      <default>false</default>
+      <summary>Dock gọn với trạng thái hệ thống</summary>
+    </key>
     <key name="dock-position" enum="org.gnome.shell.extensions.ubuntutahoedock.position">
       <default>'BOTTOM'</default>
       <summary>Dock position</summary>

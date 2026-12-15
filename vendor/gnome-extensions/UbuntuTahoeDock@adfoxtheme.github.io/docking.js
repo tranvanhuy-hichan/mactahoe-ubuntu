@@ -754,6 +754,15 @@ const DockedDash = GObject.registerClass({
 
         const {settings} = DockManager;
 
+        if (this._menuOpen && !DockManager.settings.dockFixed) {
+            // Keep the dock visible while any of its menus is open; it is
+            // re-evaluated as soon as the menu closes.
+            this._ignoreHover = true;
+            this._removeAnimations();
+            this._animateIn(settings.animationTime, 0);
+            return;
+        }
+
         if (DockManager.settings.dockFixed) {
             this._removeAnimations();
             this._animateIn(settings.animationTime, 0);
@@ -800,10 +809,13 @@ const DockedDash = GObject.registerClass({
     }
 
     _onMenuOpened() {
+        this._menuOpen = true;
         this._ignoreHover = true;
+        this._updateDashVisibility();
     }
 
     _onMenuClosed() {
+        this._menuOpen = false;
         this._ignoreHover = false;
         this._box.sync_hover();
         this._updateDashVisibility();
@@ -840,6 +852,8 @@ const DockedDash = GObject.registerClass({
     }
 
     _hide() {
+        if (this._menuOpen)
+            return;
         // If no hiding animation is running or queued
         if ((this._dockState === State.SHOWN) || (this._dockState === State.SHOWING)) {
             const {settings} = DockManager;

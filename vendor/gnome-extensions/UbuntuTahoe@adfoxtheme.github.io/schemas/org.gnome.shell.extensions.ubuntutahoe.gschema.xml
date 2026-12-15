@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist gettext-domain="UbuntuTahoe@adfoxtheme.github.io">
   <schema id="org.gnome.shell.extensions.ubuntutahoe" path="/org/gnome/shell/extensions/ubuntutahoe/">
+    <key name="show-quick-settings-extras" type="b">
+      <default>false</default>
+      <summary>Hiện các thẻ và công tắc bổ sung trong Cài đặt nhanh</summary>
+    </key>
     <key name="enabled" type="b">
       <default>true</default>
       <summary>Master suite enable</summary>

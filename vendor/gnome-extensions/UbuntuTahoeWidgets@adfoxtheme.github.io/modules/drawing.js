@@ -84,7 +84,7 @@ export function drawText(cr, x, y, str, size, color, bold = false, align = 'left
     cr.restore();
 }
 
-export function drawGlassText(cr, x, y, str, size, family = 'SF Pro Rounded', weight = 'Semibold') {
+export function drawGlassText(cr, x, y, str, size, family = 'SF Pro Rounded', weight = 'Semibold', tone = [1, 1, 1]) {
     if (!str) return;
     cr.save();
     const layout = PangoCairo.create_layout(cr);
@@ -101,14 +101,28 @@ export function drawGlassText(cr, x, y, str, size, family = 'SF Pro Rounded', we
     PangoCairo.layout_path(cr, layout);
 
     const gradient = new cairo.LinearGradient(x, drawY, x, drawY + pHeight);
-    gradient.addColorStopRGBA(0.00, 1.00, 1.00, 1.00, 0.48);
-    gradient.addColorStopRGBA(0.50, 1.00, 1.00, 1.00, 0.18);
-    gradient.addColorStopRGBA(1.00, 1.00, 1.00, 1.00, 0.00);
+    const dark = tone[0] < 0.5;
+    // Soft dark underlay so light text stays readable over busy, bright wallpapers.
+    if (!dark) {
+        cr.save();
+        cr.newPath();
+        cr.moveTo(x, drawY);
+        PangoCairo.layout_path(cr, layout);
+        cr.setSourceRGBA(0, 0, 0, 0.30);
+        cr.setLineWidth(3.2);
+        cr.stroke();
+        cr.restore();
+        cr.moveTo(x, drawY);
+        PangoCairo.layout_path(cr, layout);
+    }
+    gradient.addColorStopRGBA(0.00, tone[0], tone[1], tone[2], dark ? 0.78 : 0.62);
+    gradient.addColorStopRGBA(0.50, tone[0], tone[1], tone[2], dark ? 0.50 : 0.34);
+    gradient.addColorStopRGBA(1.00, tone[0], tone[1], tone[2], dark ? 0.28 : 0.16);
     cr.setSource(gradient);
     cr.fillPreserve();
 
     // Outline stroke: đường viền trong hơn 1 chút (0.65)
-    cr.setSourceRGBA(1.00, 1.00, 1.00, 0.65);
+    cr.setSourceRGBA(tone[0], tone[1], tone[2], dark ? 0.85 : 0.92);
     cr.setLineWidth(1.1);
     cr.stroke();
     cr.restore();

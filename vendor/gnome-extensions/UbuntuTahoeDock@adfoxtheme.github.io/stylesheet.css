@@ -1476,3 +1476,144 @@
   background-image: url("./media/highlight_stacked_bg_h.svg");
   background-position: 0px 0px;
   background-size: contain; }
+
+#dashtodockContainer.bottom #dash.tahoe-compact-dock .dash-background {
+  background-color: rgba(16, 31, 31, 0.80);
+  border: 1px solid rgba(198, 224, 215, 0.25);
+  border-radius: 16px;
+  margin-bottom: 6px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.27);
+}
+
+#dashtodockContainer.bottom #dash.tahoe-compact-dock #dashtodockDashContainer {
+  padding: 3px 8px 8px;
+  spacing: 4px;
+}
+
+#dashtodockContainer.bottom #dash.tahoe-compact-dock .dash-item-container {
+  margin: 0 1px;
+}
+
+#dashtodockContainer.bottom #dash.tahoe-compact-dock .dash-item-container .app-well-app,
+#dashtodockContainer.bottom #dash.tahoe-compact-dock .dash-item-container .show-apps,
+#dashtodockContainer.bottom #dash.tahoe-compact-dock .dash-item-container .overview-tile {
+  padding: 2px 2px 5px;
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status {
+  color: #edf6f2;
+  spacing: 8px;
+  padding-left: 9px;
+  margin-left: 4px;
+  border-left: 1px solid rgba(236, 255, 248, 0.27);
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status-button {
+  border-radius: 7px;
+  padding: 2px 6px;
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status-quick {
+  padding: 0;
+  border-radius: 12px;
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status-button:hover,
+#dash.tahoe-compact-dock .tahoe-dock-status-button:focus,
+#dash.tahoe-compact-dock .tahoe-dock-status-button:checked {
+  background-color: rgba(230, 252, 241, 0.23);
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status-icons {
+  spacing: 8px;
+  padding: 4px 9px;
+  border-radius: 12px;
+  background-color: rgba(194, 239, 223, 0.17);
+  border: 1px solid rgba(224, 249, 237, 0.18);
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status-battery {
+  spacing: 3px;
+  color: #e0eee9;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status-clock {
+  min-width: 46px;
+  padding: 0 3px;
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status-time {
+  font-size: 11px;
+  font-weight: bold;
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status-date {
+  font-size: 9px;
+  color: #cbd9d5;
+}
+
+#dash.tahoe-compact-dock .tahoe-dock-status-notifications {
+  min-width: 19px;
+  padding: 2px 3px;
+}
+
+.tahoe-dynamic-island {
+  min-height: 28px;
+  color: #f2f7f3;
+  background-color: rgba(9, 15, 19, 0.91);
+  border: 1px solid rgba(208, 229, 224, 0.32);
+  border-radius: 17px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  spacing: 3px;
+  padding: 2px 4px;
+}
+
+.tahoe-island-track,
+.tahoe-island-button {
+  min-width: 20px;
+  border-radius: 12px;
+  padding: 0 5px;
+}
+
+.tahoe-island-track:hover,
+.tahoe-island-track:focus,
+.tahoe-island-button:hover,
+.tahoe-island-button:focus,
+.tahoe-island-button:checked {
+  background-color: rgba(255, 255, 255, 0.13);
+}
+
+.tahoe-island-media {
+  spacing: 1px;
+}
+
+.tahoe-island-content {
+  spacing: 7px;
+}
+
+.tahoe-island-title {
+  max-width: 185px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tahoe-island-button {
+  color: #9ed9dd;
+}
+
+.tahoe-island-feedback-label {
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.tahoe-island-level {
+  width: 58px;
+  height: 8px;
+  margin-right: 4px;
+  -barlevel-height: 4px;
+  -barlevel-background-color: rgba(255, 255, 255, 0.21);
+  -barlevel-active-background-color: #9ed9dd;
+  -barlevel-overdrive-color: #edb27d;
+}

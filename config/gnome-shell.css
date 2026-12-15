@@ -2271,8 +2271,8 @@ StEntry StLabel.hint-text {
   font-weight: 500;
   color: white;
   transition-duration: 250ms;
-  height: 40px !important;
-  background-color: transparent;
+  height: 34px !important;
+  background-color: rgba(78, 78, 88, 0.78);
 }
 
 #panel .panel-corner {
@@ -4186,13 +4186,13 @@ StWidget.focused .app-grid-running-dot {
 }
 
 .quick-settings {
-  padding: 20px !important;
-  padding-top: 8px !important;
-  border-radius: 33px !important;
+  padding: 14px !important;
+  padding-top: 6px !important;
+  border-radius: 24px !important;
   margin-top: 8px !important;
   margin-bottom: 28px !important;
   margin-left: 28px !important;
-  background-color: rgba(0, 0, 0, 0.01);
+  background-color: rgba(8, 8, 12, 0.55);
   border: none;
 }
 
@@ -4209,24 +4209,24 @@ StWidget.focused .app-grid-running-dot {
 }
 
 .quick-settings-grid {
-  spacing-rows: 12px;
-  spacing-columns: 12px;
+  spacing-rows: 8px;
+  spacing-columns: 8px;
 }
 
 .quick-toggle, .quick-toggle-has-menu {
-  min-width: 100px;
-  max-width: 172px;
-  min-height: 40px;
+  min-width: 90px;
+  max-width: 150px;
+  min-height: 32px;
   border: 1px solid rgba(255, 255, 255, 0.25) !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
   color: white;
 }
 
 .quick-toggle {
-  background-color: rgba(0, 0, 0, 0.32) !important;
-  border-radius: 9999px;
+  background-color: rgba(12, 12, 16, 0.78) !important;
+  border-radius: 16px;
   color: white;
-  padding: 12px !important;
+  padding: 8px !important;
   /* Move padding into the box; this is to allow menu arrows
      to extend to the border */
 }
@@ -4268,11 +4268,11 @@ StWidget.focused .app-grid-running-dot {
 }
 
 .quick-toggle > StBoxLayout {
-  padding: 0 8px;
+  padding: 0 4px;
 }
 
 .quick-toggle:ltr > StBoxLayout {
-  padding-left: 20px;
+  padding-left: 6px;
 }
 
 .quick-toggle:rtl > StBoxLayout {
@@ -4288,9 +4288,9 @@ StWidget.focused .app-grid-running-dot {
 }
 
 .quick-toggle-has-menu {
-  background-color: rgba(0, 0, 0, 0.32) !important;
-  border-radius: 9999px;
-  padding: 4px 0 !important;
+  background-color: rgba(12, 12, 16, 0.78) !important;
+  border-radius: 16px;
+  padding: 2px 0 !important;
 }
 
 .quick-toggle-has-menu:hover {
@@ -4303,13 +4303,13 @@ StWidget.focused .app-grid-running-dot {
 }
 
 .quick-toggle-has-menu:checked {
-  background-color: rgba(0, 0, 0, 0.32) !important;
+  background-color: rgba(12, 12, 16, 0.78) !important;
 }
 
 .quick-toggle-has-menu .quick-toggle {
   min-width: auto;
   max-width: auto;
-  padding: 8px 0 !important;
+  padding: 4px 0 !important;
 }
 
 .quick-toggle-has-menu .quick-toggle, .quick-toggle-has-menu .quick-toggle:hover, .quick-toggle-has-menu .quick-toggle:active, .quick-toggle-has-menu .quick-toggle:checked {
@@ -4321,8 +4321,8 @@ StWidget.focused .app-grid-running-dot {
 
 .quick-toggle-has-menu .quick-toggle .quick-toggle-icon {
   border-radius: 9999px;
-  min-height: 40px !important;
-  min-width: 40px !important;
+  min-height: 30px !important;
+  min-width: 30px !important;
   background-color: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.22);
   transition: none;
@@ -4371,9 +4371,9 @@ StWidget.focused .app-grid-running-dot {
 
 .quick-toggle-has-menu .quick-toggle-menu-button {
   padding: 0;
-  min-width: 32px;
-  min-height: 32px;
-  margin: 12px;
+  min-width: 26px;
+  min-height: 26px;
+  margin: 6px;
   border-radius: 9999px;
   border: none;
   color: white;
@@ -4405,12 +4405,12 @@ StWidget.focused .app-grid-running-dot {
 }
 
 .quick-slider {
-  background-color: rgba(0, 0, 0, 0.32) !important;
+  background-color: rgba(12, 12, 16, 0.78) !important;
   border: 1px solid rgba(255, 255, 255, 0.25) !important;
-  border-radius: 24px;
+  border-radius: 16px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
-  min-height: 40px;
-  padding: 12px !important;
+  min-height: 32px;
+  padding: 6px 10px !important;
   color: white;
 }
 
@@ -4421,8 +4421,8 @@ StWidget.focused .app-grid-running-dot {
 .quick-slider .icon-button, .quick-slider .message-notification-group .message-collapse-button, .message-notification-group .quick-slider .message-collapse-button, .quick-slider .message .message-header .message-expand-button, .message .message-header .quick-slider .message-expand-button,
 .quick-slider .message .message-header .message-close-button,
 .message .message-header .quick-slider .message-close-button {
-  padding: 6px;
-  margin: 8px 0;
+  padding: 4px;
+  margin: 2px 0;
   color: white;
 }
 
@@ -4452,7 +4452,7 @@ StWidget.focused .app-grid-running-dot {
 
 .quick-toggle-menu {
   color: white !important;
-  background-color: rgba(0, 0, 0, 0.32) !important;
+  background-color: rgba(12, 12, 16, 0.78) !important;
   border-radius: 20px;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, 0.25) !important;
@@ -5409,3 +5409,22 @@ StWidget.focused .app-grid-running-dot {
 .popup-menu-player-icons-icon {
   background: rgba(255, 255, 255, 0.1) !important;
 }
+
+/* Tahoe quick-settings cards: system monitor + calendar/weather */
+.tahoe-card { background-color: rgba(12, 12, 16, 0.78); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); color: white; }
+.tahoe-card-box { padding: 10px 12px; spacing: 6px; }
+.tahoe-metric { spacing: 3px; }
+.tahoe-metric-name { font-size: 0.82em; font-weight: bold; }
+.tahoe-metric-value { font-size: 0.8em; color: rgba(255, 255, 255, 0.7); }
+.tahoe-bar-track { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15); }
+.tahoe-bar-fill { height: 4px; border-radius: 2px; background-color: -st-accent-color; }
+.tahoe-cal-top { spacing: 8px; }
+.tahoe-cal-dow { font-size: 0.72em; font-weight: bold; color: -st-accent-color; }
+.tahoe-cal-day { font-size: 1.15em; font-weight: bold; }
+.tahoe-weather { spacing: 0; }
+.tahoe-weather-temp { font-size: 1.15em; font-weight: bold; }
+.tahoe-weather-desc { font-size: 0.72em; color: rgba(255, 255, 255, 0.7); }
+.tahoe-cal-grid { padding-top: 4px; }
+.tahoe-cal-head { font-size: 0.7em; color: rgba(255, 255, 255, 0.5); padding: 1px 0; }
+.tahoe-cal-cell { font-size: 0.78em; padding: 2px 0; min-width: 20px; }
+.tahoe-cal-today { background-color: -st-accent-color; border-radius: 9999px; font-weight: bold; }

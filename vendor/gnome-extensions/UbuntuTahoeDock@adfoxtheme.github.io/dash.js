@@ -27,6 +27,7 @@ import {
     Theming,
     Utils,
 } from './imports.js';
+import { StatusStrip } from './statusStrip.js';
 
 // module "Dash" did not export DASH_ANIMATION_TIME in old versions
 // so we just define it like it is defined in Dash;
@@ -211,6 +212,11 @@ export const DockDash = GObject.registerClass({
         this._boxContainer.add_child(this._box);
         Utils.addActor(this._scrollView, this._boxContainer);
         this._dashContainer.add_child(this._scrollView);
+        if (this._position === St.Side.BOTTOM) {
+            const {settings} = Docking.DockManager;
+            this._signalsHandler.add(settings, 'changed::compact-status-strip', () => this._syncStatusStrip());
+            this._syncStatusStrip();
+        }
 
         this._showAppsIcon = new AppIcons.DockShowAppsIcon(this._position);
         this._showAppsIcon.show(false);
@@ -335,6 +341,26 @@ export const DockDash = GObject.registerClass({
             GLib.source_remove(this._ensureActorVisibilityTimeoutId);
             delete this._ensureActorVisibilityTimeoutId;
         }
+    }
+
+    _syncStatusStrip() {
+        const compact = Docking.DockManager.settings.get_boolean('compact-status-strip');
+        if (compact)
+            this.add_style_class_name('tahoe-compact-dock');
+        else
+            this.remove_style_class_name('tahoe-compact-dock');
+
+        if (compact && !this._statusStrip) {
+            this._statusStrip = new StatusStrip();
+            this._statusStrip.connect('menu-state-changed', (_strip, open) =>
+                this.emit(open ? 'menu-opened' : 'menu-closed'));
+            this._dashContainer.add_child(this._statusStrip);
+        } else if (!compact) {
+            this._statusStrip?.destroy();
+            this._statusStrip = null;
+        }
+        if (this._workId)
+            this._queueRedisplay();
     }
 
 
@@ -677,6 +703,9 @@ export const DockDash = GObject.registerClass({
         const [, , buttonWidth, buttonHeight] = firstButton.get_preferred_size();
 
         if (this._isHorizontal) {
+            if (this._statusStrip)
+                availSpace -= this._statusStrip.get_preferred_width(-1)[1] + spacing;
+
             // Subtract icon padding and box spacing from the available width
             availSpace -= iconChildren.length * (buttonWidth - iconWidth) +
                            (iconChildren.length - 1) * spacing;
@@ -1122,6 +1151,8 @@ export const DockDash = GObject.registerClass({
         } else {
             showAppsContainer.set_child_above_sibling(this._showAppsIcon, null);
         }
+        if (this._statusStrip && showAppsContainer === this._dashContainer)
+            showAppsContainer.set_child_above_sibling(this._statusStrip, null);
 
         if (needsFirstLastChildWorkaround) {
             this._signalsHandler.removeWithLabel(Labels.FIRST_LAST_CHILD_WORKAROUND);

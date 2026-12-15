@@ -4,7 +4,8 @@ import { Extension } from './dependencies/shell/extensions/extension.js';
 import { BarLevel } from 'resource:///org/gnome/shell/ui/barLevel.js';
 
 const DISPLAY_MS = 1650;
-const TOP_OFFSET = 10;
+const TOP_OFFSET = 5;
+const NOTICE_MS = 5000;
 const ART_STYLE = 'border-radius: 13px; background-color: rgba(255, 255, 255, 0.14); margin-right: 5px;';
 
 export const DynamicIsland = GObject.registerClass(
@@ -16,7 +17,7 @@ class TahoeDynamicIsland extends St.BoxLayout {
             style_class: 'tahoe-dynamic-island',
             style: 'min-height: 30px; color: #f5f8f6; background-color: rgba(8, 12, 16, 0.94); ' +
                 'border: 1px solid rgba(210, 230, 225, 0.30); border-radius: 18px; ' +
-                'spacing: 4px; padding: 3px 7px;',
+                'spacing: 12px; padding: 5px 15px;',
         });
 
         this._mediaBox = new St.BoxLayout({style_class: 'tahoe-island-media'});
@@ -71,16 +72,23 @@ class TahoeDynamicIsland extends St.BoxLayout {
         this._next = this._addButton(this._mediaBox, 'media-skip-forward-symbolic', 'Bài tiếp theo',
             () => this._player?.next());
 
-        this._idle = new St.BoxLayout({style_class: 'tahoe-island-content'});
+        this._idle = new St.BoxLayout({style_class: 'tahoe-island-content', style: 'spacing: 12px;', y_align: Clutter.ActorAlign.CENTER});
         this._idleTime = new St.Label({
-            style: 'font-size: 13px; font-weight: bold; margin: 0 3px 0 5px;',
+            style: 'font-size: 15px; font-weight: bold;',
             y_align: Clutter.ActorAlign.CENTER,
         });
+        // Text boxes reserve room for descenders, so digits sit a little high.
+        this._idleTime.translation_y = 1;
         this._idle.add_child(this._idleTime);
+        this._netIcon = new St.Icon({
+            icon_size: 17, icon_name: 'network-wireless-symbolic',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._idle.add_child(this._netIcon);
         this.add_child(this._idle);
 
         this._feedback = new St.BoxLayout({style_class: 'tahoe-island-content', visible: false});
-        this._feedbackIcon = new St.Icon({icon_size: 15});
+        this._feedbackIcon = new St.Icon({icon_size: 16, style: 'margin-right: 8px;'});
         this._feedbackLabel = new St.Label({
             style_class: 'tahoe-island-feedback-label',
             y_align: Clutter.ActorAlign.CENTER,
@@ -94,29 +102,48 @@ class TahoeDynamicIsland extends St.BoxLayout {
         this._feedback.add_child(this._level);
         this.add_child(this._feedback);
 
-        this._battery = new St.BoxLayout({style: 'spacing: 4px; margin-left: 4px;', visible: false});
+        this._baseStyle = this.style;
+        this._notice = new St.BoxLayout({style_class: 'tahoe-island-content', visible: false, reactive: true});
+        this._noticeIcon = new St.Icon({icon_size: 34, style: 'margin-right: 12px;'});
+        const text = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER});
+        this._noticeTitle = new St.Label({style: 'font-size: 14px; font-weight: bold; max-width: 360px;'});
+        this._noticeBody = new St.Label({style: 'font-size: 12px; color: rgba(255,255,255,0.8); max-width: 360px; max-height: 34px;'});
+        for (const label of [this._noticeTitle, this._noticeBody])
+            label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        this._noticeBody.clutter_text.line_wrap = true;
+        this._noticeBody.clutter_text.single_line_mode = false;
+        text.add_child(this._noticeTitle);
+        text.add_child(this._noticeBody);
+        this._notice.add_child(this._noticeIcon);
+        this._notice.add_child(text);
+        this._notice.connect('button-release-event', () => {
+            this._noticeAction?.();
+            this._hideNotice();
+            return Clutter.EVENT_STOP;
+        });
+        this.add_child(this._notice);
+
+        this._battery = new St.BoxLayout({style: 'spacing: 5px;', y_align: Clutter.ActorAlign.CENTER, visible: false});
         this._batteryIcon = new St.Icon({icon_size: 17});
         this._batteryLabel = new St.Label({
-            style: 'font-size: 13px; font-weight: bold;',
+            style: 'font-size: 15px; font-weight: bold;',
             y_align: Clutter.ActorAlign.CENTER,
         });
+        this._batteryLabel.translation_y = 1;
         this._battery.add_child(this._batteryIcon);
         this._battery.add_child(this._batteryLabel);
         this.add_child(this._battery);
 
-        this._pin = this._addButton(this, 'view-pin-symbolic', 'Ghim Dynamic Island', () => {
-            const list = this._settings.get_value('island-pinned-monitors').deepUnpack()
-                .filter(i => i !== this._index);
-            if (!this._isPinned())
-                list.push(this._index);
-            this._settings.set_value('island-pinned-monitors', new GLib.Variant('ai', list));
+        // Double-click anywhere on the island pins / unpins it.
+        this.reactive = true;
+        this.connect('button-press-event', (_actor, event) => {
+            if (event.get_click_count?.() !== 2)
+                return Clutter.EVENT_PROPAGATE;
+            this._togglePin();
+            return Clutter.EVENT_STOP;
         });
-        this._pinSignal = this._settings?.connect('changed::island-pinned-monitors', () => {
-            this._syncPin();
-            this._reposition();
-        });
+        this._pinSignal = this._settings?.connect('changed::island-pinned-monitors', () => this._reposition());
         this._interfaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
-        this._syncPin();
         this._updateBattery();
         this._batteryTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT_IDLE, 5, () => {
             this._updateBattery();
@@ -139,10 +166,12 @@ class TahoeDynamicIsland extends St.BoxLayout {
         this._overviewSignals = ['showing', 'hidden'].map(signal =>
             Main.overview.connect(signal, () => this._reposition()));
         this._hotEdge = new St.Widget({reactive: true, visible: false});
-        this._hotEdge.connect('enter-event', () => {
-            this._reveal();
-            return Clutter.EVENT_PROPAGATE;
-        });
+        for (const signal of ['enter-event', 'motion-event']) {
+            this._hotEdge.connect(signal, () => {
+                this._reveal();
+                return Clutter.EVENT_PROPAGATE;
+            });
+        }
         Main.layoutManager.addChrome(this._hotEdge);
         this._crowdVotes = 0;
         this._crowdTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 1000, () => {
@@ -189,22 +218,30 @@ class TahoeDynamicIsland extends St.BoxLayout {
     _showLevel(icon, level, maxLevel) {
         if (Main.overview.visibleTarget || !Number.isFinite(level))
             return false;
-        const name = icon?.get_names?.()[0] ?? '';
+        // The icon may not be a plain themed icon, so look at every name it has.
+        const names = `${(icon?.get_names?.() ?? []).join(' ')} ${icon?.to_string?.() ?? ''}`.toLowerCase();
         let label;
-        if (name.startsWith('audio-volume-'))
+        if (names.includes('volume'))
             label = 'Âm lượng';
-        else if (name.startsWith('display-brightness'))
-            label = 'Độ sáng';
-        else if (name.startsWith('keyboard-brightness'))
+        else if (names.includes('keyboard') && names.includes('brightness'))
             label = 'Đèn bàn phím';
+        else if (names.includes('brightness'))
+            label = 'Độ sáng';
         else
             return false;
+        // Some sources report 0..100 with a max of 100 instead of 0..1.
+        if (maxLevel >= 10) {
+            level /= maxLevel;
+            maxLevel = 1;
+        }
 
         this._feedbackIcon.gicon = icon;
         this._feedbackLabel.text = `${label} ${Math.round(level * 100)}%`;
         this._level.maximum_value = Math.max(1, maxLevel || 1);
         this._level.value = level;
+        this._notice.hide();
         this._feedback.show();
+        this._syncChrome();
         this._mediaBox.hide();
         this._idle.hide();
         if (this._feedbackTimer)
@@ -212,6 +249,7 @@ class TahoeDynamicIsland extends St.BoxLayout {
         this._feedbackTimer = GLib.timeout_add_once(GLib.PRIORITY_DEFAULT, DISPLAY_MS, () => {
             this._feedbackTimer = 0;
             this._feedback.hide();
+            this._syncState = null;
             this._sync();
         });
         this._sync();
@@ -222,6 +260,47 @@ class TahoeDynamicIsland extends St.BoxLayout {
         }
         this._reposition();
         return true;
+    }
+
+    showNotice(title, body, gicon, action) {
+        if (Main.overview.visibleTarget)
+            return;
+        this._noticeTitle.text = title || '';
+        this._noticeBody.text = body || '';
+        this._noticeBody.visible = Boolean(body);
+        if (gicon)
+            this._noticeIcon.gicon = gicon;
+        else
+            this._noticeIcon.icon_name = 'preferences-system-notifications-symbolic';
+        this._noticeAction = action;
+        this.style = `${this._baseStyle} padding: 11px 20px 11px 14px; border-radius: 26px; min-height: 48px;`;
+        this._feedback.hide();
+        this._notice.show();
+        this._syncChrome();
+        this._mediaBox.hide();
+        this._idle.hide();
+        if (this._noticeTimer)
+            GLib.source_remove(this._noticeTimer);
+        this._noticeTimer = GLib.timeout_add_once(GLib.PRIORITY_DEFAULT, NOTICE_MS, () => {
+            this._noticeTimer = 0;
+            this._hideNotice();
+        });
+        if (this._fullscreen) {
+            this._reveal();
+            this._revealUntil = GLib.get_monotonic_time() + (NOTICE_MS + 300) * 1000;
+        }
+        this._reposition();
+    }
+
+    _hideNotice() {
+        if (this._noticeTimer)
+            GLib.source_remove(this._noticeTimer);
+        this._noticeTimer = 0;
+        this._noticeAction = null;
+        this.style = this._baseStyle;
+        this._notice.hide();
+        this._syncState = null;
+        this._sync();
     }
 
     _watchPlayer(player) {
@@ -244,12 +323,14 @@ class TahoeDynamicIsland extends St.BoxLayout {
         const player = this._player;
         const key = player ? [player.trackTitle, player.trackCoverUrl, player.status,
             player.canGoPrevious, player.canGoNext, player.app?.get_id?.()].join('|') : '';
-        const state = `${key}#${this._feedback.visible}`;
+        const state = `${key}#${this._feedback.visible}#${this._notice.visible}`;
         if (state === this._syncState)
             return;
         this._syncState = state;
-        this._mediaBox.visible = Boolean(player && !this._feedback.visible);
-        this._idle.visible = !player && !this._feedback.visible;
+        const covered = this._feedback.visible || this._notice.visible;
+        this._mediaBox.visible = Boolean(player && !covered);
+        this._idle.visible = !covered;
+        this._syncChrome();
         if (player) {
             this._title.text = player.trackTitle || player.source?.title || 'Đang phát';
             const art = player.trackCoverUrl;
@@ -323,7 +404,7 @@ class TahoeDynamicIsland extends St.BoxLayout {
             this._stopRevealWatch();
         const edgeWidth = Math.round(monitor.width / 2);
         this._hotEdge.set_position(Math.round(monitor.x + (monitor.width - edgeWidth) / 2), monitor.y);
-        this._hotEdge.set_size(edgeWidth, 3);
+        this._hotEdge.set_size(edgeWidth, 6);
         if (this._fullscreen)
             this._setShown(Boolean(this._revealed));
         else {
@@ -340,14 +421,17 @@ class TahoeDynamicIsland extends St.BoxLayout {
         return Boolean(this._settings?.get_value('island-pinned-monitors').deepUnpack().includes(this._index));
     }
 
-    _syncPin() {
-        const pinned = this._isPinned();
+    _togglePin() {
+        const list = this._settings.get_value('island-pinned-monitors').deepUnpack()
+            .filter(i => i !== this._index);
+        const pinned = !this._isPinned();
+        if (pinned)
+            list.push(this._index);
+        this._settings.set_value('island-pinned-monitors', new GLib.Variant('ai', list));
         const dir = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
-        this._pin.child.gicon = new Gio.FileIcon({
-            file: Gio.File.new_for_path(`${dir}/icons/${pinned ? 'pin-on' : 'pin-off'}.svg`),
-        });
-        this._pin.style = 'min-width: 20px; border-radius: 12px; padding: 0 5px; background-color: transparent;';
-        this._pin.accessible_name = pinned ? 'Bỏ ghim Dynamic Island' : 'Ghim Dynamic Island';
+        this.showNotice(pinned ? 'Đã ghim' : 'Đã bỏ ghim',
+            pinned ? 'Dynamic Island luôn hiển thị' : 'Dynamic Island tự ẩn khi bị che',
+            new Gio.FileIcon({file: Gio.File.new_for_path(`${dir}/icons/${pinned ? 'pin-on' : 'pin-off'}.svg`)}));
     }
 
     _updateTime() {
@@ -356,13 +440,30 @@ class TahoeDynamicIsland extends St.BoxLayout {
         this._idleTime.text = now.format(format === '12h' ? '%l:%M %p' : '%H:%M').trim();
     }
 
+    // Battery and pin are hidden while a notice or volume bar takes the island.
+    _syncChrome() {
+        const covered = this._feedback.visible || this._notice.visible;
+        this._battery.visible = Boolean(this._hasBattery) && !covered;
+    }
+
+    _updateNetwork() {
+        const network = Main.panel.statusArea.quickSettings?._network;
+        const source = network?.get_children().find(c => c instanceof St.Icon && c.visible);
+        if (source?.gicon)
+            this._netIcon.gicon = source.gicon;
+        else
+            this._netIcon.icon_name = source?.icon_name || 'network-offline-symbolic';
+    }
+
     _updateBattery() {
         this._updateTime();
+        this._updateNetwork();
         const system = Main.panel.statusArea.quickSettings?._system;
         const text = system?._percentageLabel?.text ?? system?._systemItem?.powerToggle?.title ?? '';
         const match = /\d+\s*%/.exec(text);
-        this._battery.visible = Boolean(match);
-        if (!match || this._batteryLabel.text === match[0].replace(/\s/g, ''))
+        this._hasBattery = Boolean(match);
+        this._syncChrome();
+        if (!match)
             return;
         this._batteryLabel.text = match[0].replace(/\s/g, '');
         const source = system?.get_children().find(c => c instanceof St.Icon && c.visible);
@@ -448,7 +549,7 @@ class TahoeDynamicIsland extends St.BoxLayout {
             // the edge down to just below the island counts as "on it".
             const inside = x >= left - margin && x <= left + this.width + margin &&
                 y <= monitor.y + TOP_OFFSET + this.height + margin;
-            const onEdge = y <= monitor.y + 3 &&
+            const onEdge = y <= monitor.y + 6 &&
                 x >= monitor.x + monitor.width / 4 && x <= monitor.x + monitor.width * 0.75;
             if (inside || onEdge || GLib.get_monotonic_time() < this._revealUntil)
                 return GLib.SOURCE_CONTINUE;
@@ -480,6 +581,8 @@ class TahoeDynamicIsland extends St.BoxLayout {
         this._hotEdge?.destroy();
         if (this._feedbackTimer)
             GLib.source_remove(this._feedbackTimer);
+        if (this._noticeTimer)
+            GLib.source_remove(this._noticeTimer);
         Main.layoutManager.disconnect(this._layoutSignal);
         global.display.disconnect(this._fullscreenSignal);
         this._overviewSignals.forEach(id => Main.overview.disconnect(id));
@@ -497,6 +600,8 @@ export class IslandManager {
         this._settings = settings;
         this._islands = [];
         this._build();
+        this._hookNotifications();
+        this._watchSystem();
         this._monitorsSignal = Main.layoutManager.connect('monitors-changed', () => this._build());
 
         const osd = Main.osdWindowManager;
@@ -505,12 +610,148 @@ export class IslandManager {
             const manager = this;
             this._osdInjection.overrideMethod(osd, '_showOsdWindow', original =>
                 function (monitorIndex, icon, label, level, maxLevel) {
-                    const island = manager._islands.find(i => i._index === monitorIndex);
-                    if (island?._showLevel(icon, level, maxLevel))
+                    // GNOME aims brightness at the one display being changed, so show
+                    // the feedback on every monitor's island instead.
+                    const handled = manager._islands.map(island =>
+                        island._showLevel(icon, level, maxLevel));
+                    if (handled.some(Boolean))
                         return;
                     return original.call(this, monitorIndex, icon, label, level, maxLevel);
                 });
         }
+    }
+
+    // System notifications are shown in the island of the primary monitor; the
+    // default banner is made invisible but still runs, so the notification stays
+    // in the list as usual.
+    _hookNotifications() {
+        const tray = Main.messageTray;
+        this._bannerBin = tray?._bannerBin;
+        if (this._bannerBin) {
+            this._bannerBin.opacity = 0;
+            this._bannerBin.reactive = false;
+        }
+        this._sourceSignals = new Map();
+        this._bannerSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
+        const watch = source => {
+            if (this._sourceSignals.has(source))
+                return;
+            this._sourceSignals.set(source, source.connect('notification-added', (_s, notification) =>
+                this._onNotification(source, notification)));
+        };
+        tray?.getSources?.().forEach(watch);
+        this._trayAdded = tray?.connect('source-added', (_t, source) => watch(source));
+        this._trayRemoved = tray?.connect('source-removed', (_t, source) => {
+            const id = this._sourceSignals.get(source);
+            if (id)
+                source.disconnect(id);
+            this._sourceSignals.delete(source);
+        });
+    }
+
+    // Charger and network events appear on every monitor's island.
+    _notifyAll(title, body, gicon) {
+        this._islands.forEach(island => island.showNotice(title, body, gicon));
+    }
+
+    _primaryIsland() {
+        return this._islands.find(i => i._index === Main.layoutManager.primaryIndex) ?? this._islands[0];
+    }
+
+    _proxy(bus, name, path, iface, onChanged) {
+        Gio.DBusProxy.new_for_bus(bus, Gio.DBusProxyFlags.NONE, null, name, path, iface, null, (_o, res) => {
+            try {
+                const proxy = Gio.DBusProxy.new_for_bus_finish(res);
+                if (this._destroyed)
+                    return;
+                this._proxies.push([proxy, proxy.connect('g-properties-changed',
+                    (p, changed) => onChanged(p, changed.deepUnpack()))]);
+                onChanged(proxy, {}, true);
+            } catch (e) {
+                console.error(`[UbuntuTahoeDock] Cannot watch ${iface}:`, e);
+            }
+        });
+    }
+
+    // Plug / unplug the charger and connect to a network pop up in the island.
+    _watchSystem() {
+        this._proxies = [];
+        let lastState = null;
+        this._proxy(Gio.BusType.SYSTEM, 'org.freedesktop.UPower',
+            '/org/freedesktop/UPower/devices/DisplayDevice', 'org.freedesktop.UPower.Device',
+            (proxy, changed, initial) => {
+                const state = proxy.get_cached_property('State')?.unpack();
+                const island = this._primaryIsland();
+                island?._updateBattery();
+                if (initial || state === undefined || !('State' in changed)) {
+                    if (initial)
+                        lastState = state;
+                    return;
+                }
+                // 1 charging, 4 fully charged and 5 waiting to charge all mean the charger is plugged in.
+                const charging = value => value === 1 || value === 4 || value === 5;
+                const percent = Math.round(proxy.get_cached_property('Percentage')?.unpack() ?? 0);
+                if (charging(state) && !charging(lastState)) {
+                    this._notifyAll('Đã cắm sạc', `Pin ${percent}%`,
+                        Gio.ThemedIcon.new('battery-full-charging-symbolic'));
+                } else if (state === 2 && charging(lastState)) {
+                    this._notifyAll('Đã rút sạc', `Pin ${percent}%`,
+                        Gio.ThemedIcon.new('battery-good-symbolic'));
+                }
+                lastState = state;
+                // The icon in the quick settings updates a moment later.
+                GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+                    this._primaryIsland()?._updateBattery();
+                    return GLib.SOURCE_REMOVE;
+                });
+            });
+
+        let lastConnection = null;
+        this._proxy(Gio.BusType.SYSTEM, 'org.freedesktop.NetworkManager',
+            '/org/freedesktop/NetworkManager', 'org.freedesktop.NetworkManager',
+            (proxy, changed, initial) => {
+                const path = proxy.get_cached_property('PrimaryConnection')?.unpack() ?? '/';
+                if (initial) {
+                    lastConnection = path;
+                    return;
+                }
+                if (!('PrimaryConnection' in changed) || path === lastConnection)
+                    return;
+                lastConnection = path;
+                if (path === '/')
+                    return;
+                Gio.DBusProxy.new_for_bus(Gio.BusType.SYSTEM, Gio.DBusProxyFlags.NONE, null,
+                    'org.freedesktop.NetworkManager', path,
+                    'org.freedesktop.NetworkManager.Connection.Active', null, (_o, res) => {
+                        try {
+                            const active = Gio.DBusProxy.new_for_bus_finish(res);
+                            const id = active.get_cached_property('Id')?.unpack() ?? '';
+                            const type = active.get_cached_property('Type')?.unpack() ?? '';
+                            const wifi = type.includes('wireless');
+                            this._notifyAll(
+                                wifi ? 'Đã kết nối Wi-Fi' : 'Đã kết nối mạng', id,
+                                Gio.ThemedIcon.new(wifi ? 'network-wireless-signal-excellent-symbolic' :
+                                    'network-wired-symbolic'));
+                        } catch (e) {
+                            console.error('[UbuntuTahoeDock] Cannot read connection:', e);
+                        }
+                    });
+            });
+    }
+
+    _onNotification(source, notification) {
+        if (!this._bannerSettings.get_boolean('show-banners') ||
+            source.policy?.showBanners === false || notification.isTransient)
+            return;
+        const island = this._islands.find(i => i._index === Main.layoutManager.primaryIndex) ?? this._islands[0];
+        const gicon = notification.gicon ?? source.icon ?? null;
+        island?.showNotice(notification.title || source.title, notification.body, gicon, () => {
+            try {
+                notification.activate();
+            } catch (e) {
+                console.error('[UbuntuTahoeDock] Cannot activate notification:', e);
+            }
+        });
     }
 
     _build() {
@@ -520,8 +761,25 @@ export class IslandManager {
     }
 
     destroy() {
+        this._destroyed = true;
+        for (const [proxy, id] of this._proxies ?? [])
+            proxy.disconnect(id);
+        this._proxies = [];
         Main.layoutManager.disconnect(this._monitorsSignal);
         this._osdInjection?.clear();
+        if (this._bannerBin) {
+            this._bannerBin.opacity = 255;
+            this._bannerBin.reactive = true;
+        }
+        const tray = Main.messageTray;
+        if (this._trayAdded)
+            tray.disconnect(this._trayAdded);
+        if (this._trayRemoved)
+            tray.disconnect(this._trayRemoved);
+        for (const [source, id] of this._sourceSignals ?? [])
+            source.disconnect(id);
+        this._sourceSignals?.clear();
+        this._bannerSettings = null;
         this._islands.forEach(island => island.destroy());
         this._islands = [];
     }

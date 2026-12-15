@@ -10,7 +10,7 @@ export const StatusStrip = GObject.registerClass({
     _init() {
         super._init({
             style_class: 'tahoe-dock-status',
-            style: 'spacing: 10px; margin-left: 6px;',
+            style: 'spacing: 4px; margin-left: 2px;',
             y_align: Clutter.ActorAlign.CENTER,
         });
         this.translation_y = STRIP_LIFT;
@@ -24,13 +24,13 @@ export const StatusStrip = GObject.registerClass({
             this.emit('menu-state-changed', open);
         });
 
-        const status = new St.BoxLayout({style_class: 'tahoe-dock-status-icons', style: 'spacing: 14px;'});
+        const status = new St.BoxLayout({style_class: 'tahoe-dock-status-icons', style: 'spacing: 9px;'});
         this._caret = new St.Icon({icon_size: 15, icon_name: 'pan-up-symbolic'});
         this._network = new St.Icon({icon_size: 20, icon_name: 'network-offline-symbolic'});
         this._volume = new St.Icon({icon_size: 20, icon_name: 'audio-volume-muted-symbolic'});
         this._battery = new St.Icon({icon_size: 22});
         this._percentage = new St.Label({
-            style: 'font-size: 14px; font-weight: bold;',
+            style: 'font-size: 17px; font-weight: bold;',
             y_align: Clutter.ActorAlign.CENTER,
         });
         const battery = new St.BoxLayout({
@@ -45,34 +45,42 @@ export const StatusStrip = GObject.registerClass({
 
         const quick = new St.Button({
             style_class: 'tahoe-dock-status-button tahoe-dock-status-quick',
-            style: 'background-color: rgba(255,255,255,0.20); border: 1px solid rgba(255,255,255,0.28); border-radius: 22px; padding: 8px 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.35);',
+            style: 'border-radius: 14px; padding: 3px 6px;',
             accessible_name: 'Cài đặt nhanh',
             y_align: Clutter.ActorAlign.CENTER,
             can_focus: true,
             child: status,
         });
         quick.connect('clicked', () => this._menus.toggle(Main.panel.statusArea.quickSettings?.menu, quick, St.Side.BOTTOM));
+        const divider = () => new St.Widget({
+            style: 'width: 1px; background-color: rgba(255,255,255,0.30); margin: 0 2px;',
+            height: 26,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this.add_child(divider());
         this.add_child(quick);
+        this.add_child(divider());
 
         const clock = new St.BoxLayout({
-            orientation: Clutter.Orientation.VERTICAL,
+            orientation: Clutter.Orientation.HORIZONTAL,
+            style: 'spacing: 6px;',
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._time = new St.Label({
             style_class: 'tahoe-dock-status-time',
-            style: 'font-size: 16px; font-weight: bold;',
-            x_align: Clutter.ActorAlign.CENTER,
+            style: 'font-size: 17px; font-weight: bold;',
+            y_align: Clutter.ActorAlign.CENTER,
         });
         this._date = new St.Label({
             style_class: 'tahoe-dock-status-date',
-            style: 'font-size: 11px; color: rgba(255,255,255,0.8);',
-            x_align: Clutter.ActorAlign.CENTER,
+            style: 'font-size: 17px; font-weight: bold;',
+            y_align: Clutter.ActorAlign.CENTER,
         });
         clock.add_child(this._time);
         clock.add_child(this._date);
         const calendar = new St.Button({
             style_class: 'tahoe-dock-status-button tahoe-dock-status-clock',
-            style: 'border-radius: 14px; padding: 3px 10px;',
+            style: 'border-radius: 14px; padding: 3px 6px;',
             accessible_name: 'Ngày giờ và thông báo',
             y_align: Clutter.ActorAlign.CENTER,
             can_focus: true,

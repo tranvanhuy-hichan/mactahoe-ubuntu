@@ -136,8 +136,14 @@ class TahoeDynamicIsland extends St.BoxLayout {
 
         // Double-click anywhere on the island pins / unpins it.
         this.reactive = true;
+        this._lastPress = 0;
         this.connect('button-press-event', (_actor, event) => {
-            if (event.get_click_count?.() !== 2)
+            if (event.get_button?.() !== Clutter.BUTTON_PRIMARY)
+                return Clutter.EVENT_PROPAGATE;
+            const now = GLib.get_monotonic_time();
+            const double = now - this._lastPress < 450000;
+            this._lastPress = double ? 0 : now;
+            if (!double)
                 return Clutter.EVENT_PROPAGATE;
             this._togglePin();
             return Clutter.EVENT_STOP;
@@ -365,20 +371,21 @@ class TahoeDynamicIsland extends St.BoxLayout {
             if (this._waveTimer)
                 GLib.source_remove(this._waveTimer);
             this._waveTimer = 0;
-            this._bars.forEach(bar => bar.ease({scale_y: 0.3, duration: 200}));
+            this._bars.forEach(bar => {
+                bar.scale_y = 0.3;
+            });
             return;
         }
         if (this._waveTimer)
             return;
-        // Transforms only (no relayout), and idle while the island is hidden.
-        this._waveTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 420, () => {
-            if (!this._shown || this.opacity === 0)
+        // Discrete steps instead of running animations: the island repaints only
+        // a few times a second, which keeps it calm on top of a playing video.
+        this._waveTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 330, () => {
+            if (!this._shown || this.opacity < 255)
                 return GLib.SOURCE_CONTINUE;
-            this._bars.forEach(bar => bar.ease({
-                scale_y: 0.3 + Math.random() * 0.7 * bar._factor,
-                duration: 380,
-                mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD,
-            }));
+            this._bars.forEach(bar => {
+                bar.scale_y = 0.3 + Math.random() * 0.7 * bar._factor;
+            });
             return GLib.SOURCE_CONTINUE;
         });
     }

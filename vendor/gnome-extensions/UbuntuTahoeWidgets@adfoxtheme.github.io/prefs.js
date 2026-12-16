@@ -89,6 +89,13 @@ export default class UbuntuTahoeWidgetsPreferences extends ExtensionPreferences 
         settings.bind('center-clock', centerClock, 'active', Gio.SettingsBindFlags.DEFAULT);
         posGroup.add(centerClock);
 
+        const allMonitors = new Adw.SwitchRow({
+            title: 'Hiện trên mọi màn hình',
+            subtitle: 'Màn hình phụ hiện bản sao của cụm widget (không có đồng hồ lớn)',
+        });
+        settings.bind('show-on-all-monitors', allMonitors, 'active', Gio.SettingsBindFlags.DEFAULT);
+        posGroup.add(allMonitors);
+
         const addSpin = (title, key, lower, upper, step) => {
             const row = new Adw.SpinRow({
                 title,

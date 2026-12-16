@@ -1,6 +1,7 @@
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import { ClockWidget } from './modules/clockWidget.js';
@@ -72,6 +73,7 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
             this._settings.connect('changed::show-calendar', () => this._rebuildAndRelayout()),
             this._settings.connect('changed::show-battery', () => this._rebuildAndRelayout()),
             this._settings.connect('changed::center-clock', () => this._relayout()),
+            this._settings.connect('changed::show-on-all-monitors', () => this._relayout()),
             this._settings.connect('changed::clock-gap-x', () => this._relayout()),
             this._settings.connect('changed::clock-gap-y', () => this._relayout()),
             this._settings.connect('changed::stack-gap-x', () => this._relayout()),
@@ -137,26 +139,24 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
         this._relayout();
     }
 
-    _relayout() {
-        const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor) return;
-
+    // Position the stack and clock (or live clones of them) on one monitor.
+    _place(monitor, stack, clock) {
         const centered = this._settings.get_boolean('center-clock');
         const stackGapX = Math.min(this._settings.get_int('stack-gap-x'), monitor.width / 5);
         const stackGapY = Math.min(this._settings.get_int('stack-gap-y'), monitor.height / 2);
         const [, , stackWidth, stackHeight] = this._stackBox.get_preferred_size();
-        const maxStackWidth = centered && this._clockWidget
+        const maxStackWidth = centered && clock
             ? monitor.width * 0.38 - stackGapX : monitor.width * 0.40;
         const stackScale = Math.max(0, Math.min(1, maxStackWidth / Math.max(1, stackWidth),
             (monitor.height - stackGapY - 64) / Math.max(1, stackHeight)));
         const rightWidth = stackWidth * stackScale;
-        this._stackBox.set_scale(stackScale, stackScale);
-        this._stackBox.set_position(
+        stack.set_scale(stackScale, stackScale);
+        stack.set_position(
             Math.round(monitor.x + monitor.width - rightWidth - stackGapX),
             Math.round(monitor.y + stackGapY)
         );
 
-        if (this._clockWidget) {
+        if (clock && this._clockWidget) {
             const clockGapX = this._settings.get_int('clock-gap-x');
             const clockGapY = this._settings.get_int('clock-gap-y');
             const clockWidth = this._clockWidget.width;
@@ -164,12 +164,43 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
             const centeredWidth = monitor.width - 2 * freeRight;
             const clockScale = centered ? Math.min(1, Math.max(0.15, centeredWidth / clockWidth)) : 1;
             const clockX = centered ? (monitor.width - clockWidth * clockScale) / 2 : clockGapX;
-            this._clockWidget.setCentered(centered);
-            this._clockWidget.set_scale(clockScale, clockScale);
-            this._clockWidget.set_position(
+            if (clock === this._clockWidget)
+                clock.setCentered(centered);
+            clock.set_scale(clockScale, clockScale);
+            clock.set_position(
                 Math.round(monitor.x + clockX),
                 monitor.y + clockGapY
             );
+        }
+    }
+
+    _destroyClones() {
+        this._clones?.forEach(actor => actor.destroy());
+        this._clones = [];
+    }
+
+    // Other monitors show live clones of the widget stack, so data is fetched once.
+    _clone(source) {
+        const clone = new Clutter.Clone({source, reactive: false});
+        source.bind_property('opacity', clone, 'opacity', GObject.BindingFlags.SYNC_CREATE);
+        Main.layoutManager._backgroundGroup.add_child(clone);
+        this._clones.push(clone);
+        return clone;
+    }
+
+    _relayout() {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor) return;
+        this._place(monitor, this._stackBox, this._clockWidget);
+
+        this._destroyClones();
+        if (!this._settings.get_boolean('show-on-all-monitors'))
+            return;
+        for (const other of Main.layoutManager.monitors) {
+            if (other === monitor)
+                continue;
+            const stack = this._clone(this._stackBox);
+            this._place(other, stack, null);
         }
     }
 
@@ -194,6 +225,7 @@ export default class UbuntuTahoeWidgetsExtension extends Extension {
             this._settingsChangedIds = [];
         }
 
+        this._destroyClones();
         if (this._clockWidget) {
             this._clockWidget.destroy();
             this._clockWidget = null;

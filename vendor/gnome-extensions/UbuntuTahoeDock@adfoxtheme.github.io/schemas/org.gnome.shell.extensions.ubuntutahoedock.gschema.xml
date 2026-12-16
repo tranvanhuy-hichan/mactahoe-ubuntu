@@ -63,6 +63,64 @@
       <default>[]</default>
       <summary>Các màn hình đã ghim Dynamic Island</summary>
     </key>
+    <key type="b" name="island-show-notifications">
+      <default>true</default>
+      <summary>Island hiện thông báo ứng dụng</summary>
+    </key>
+    <key type="b" name="island-show-charger">
+      <default>true</default>
+      <summary>Island hiện cắm/rút sạc</summary>
+    </key>
+    <key type="b" name="island-show-network">
+      <default>true</default>
+      <summary>Island hiện kết nối mạng</summary>
+    </key>
+    <key type="b" name="island-show-low-battery">
+      <default>true</default>
+      <summary>Island cảnh báo pin yếu</summary>
+    </key>
+    <key type="b" name="island-show-levels">
+      <default>true</default>
+      <summary>Island hiện âm lượng và độ sáng</summary>
+    </key>
+    <key type="i" name="island-notice-seconds">
+      <range min="2" max="15"/>
+      <default>5</default>
+      <summary>Thời gian island hiện thông báo (giây)</summary>
+    </key>
+    <key type="b" name="island-show-bluetooth">
+      <default>true</default>
+      <summary>Island hiện thiết bị Bluetooth</summary>
+    </key>
+    <key type="b" name="island-show-usb">
+      <default>true</default>
+      <summary>Island hiện ổ USB</summary>
+    </key>
+    <key type="b" name="island-show-keys">
+      <default>true</default>
+      <summary>Island hiện Caps Lock, Num Lock, Micro</summary>
+    </key>
+    <key type="b" name="island-show-privacy">
+      <default>true</default>
+      <summary>Island hiện chấm ghi màn hình, micro, camera</summary>
+    </key>
+    <key type="b" name="island-show-full-battery">
+      <default>true</default>
+      <summary>Island báo pin đầy</summary>
+    </key>
+    <key type="i" name="island-full-battery-level">
+      <range min="50" max="100"/>
+      <default>100</default>
+      <summary>Mức pin để báo đầy (%)</summary>
+    </key>
+    <key type="b" name="island-show-downloads">
+      <default>true</default>
+      <summary>Island hiện tiến trình tải xuống</summary>
+    </key>
+    <key type="b" name="island-show-calls">
+      <default>true</default>
+      <summary>Island hiện cuộc gọi và họp</summary>
+    </key>
     <key type="b" name="compact-status-strip">
       <default>false</default>
       <summary>Dock gọn với trạng thái hệ thống</summary>

@@ -5,6 +5,10 @@
       <default>false</default>
       <summary>Căn đồng hồ lớn giữa màn hình</summary>
     </key>
+    <key name="show-on-all-monitors" type="b">
+      <default>true</default>
+      <summary>Hiện widget trên mọi màn hình</summary>
+    </key>
     <key name="show-clock" type="b">
       <default>true</default>
       <summary>Hiển thị đồng hồ lớn</summary>

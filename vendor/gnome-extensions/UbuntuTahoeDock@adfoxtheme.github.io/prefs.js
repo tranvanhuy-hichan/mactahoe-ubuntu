@@ -159,5 +159,43 @@ export default class UbuntuTahoeDockPreferences extends ExtensionPreferences {
 
         iconSizeRow.add_suffix(scale);
         group.add(iconSizeRow);
+
+        // Group 3: Dynamic Island
+        const islandGroup = new Adw.PreferencesGroup({
+            title: 'Dynamic Island',
+            description: 'Chọn những gì hiện trên island. Tắt mục nào thì mục đó dùng cách hiển thị mặc định của GNOME',
+        });
+        page.add(islandGroup);
+        const addSwitch = (key, title, subtitle) => {
+            const row = new Adw.SwitchRow({title, subtitle});
+            settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+            islandGroup.add(row);
+        };
+        addSwitch('island-show-notifications', 'Thông báo ứng dụng', 'Hiện thông báo trên island thay cho banner mặc định');
+        addSwitch('island-show-charger', 'Cắm / rút sạc', 'Hiện khi cắm hoặc rút bộ sạc');
+        addSwitch('island-show-network', 'Kết nối mạng', 'Hiện tên Wi-Fi khi kết nối');
+        addSwitch('island-show-low-battery', 'Cảnh báo pin yếu', 'Báo khi pin xuống 60%, 40%, 30% và 20%');
+        addSwitch('island-show-levels', 'Âm lượng và độ sáng', 'Hiện thanh mức trên island thay cho OSD mặc định');
+        addSwitch('island-show-bluetooth', 'Bluetooth', 'Hiện khi tai nghe (có dây hoặc không dây) hoặc thiết bị kết nối hoặc ngắt, kèm % pin');
+        addSwitch('island-show-usb', 'USB (ổ đĩa, bàn phím, chuột...)', 'Hiện khi cắm hoặc rút thiết bị USB; với ổ đĩa, nhấn vào thông báo để tháo an toàn');
+        addSwitch('island-show-keys', 'Caps Lock, Num Lock, Micro', 'Hiện biểu tượng ngắn khi bật hoặc tắt');
+        addSwitch('island-show-privacy', 'Ghi màn hình, micro, camera', 'Hiện biểu tượng nhỏ khi đang ghi màn hình hoặc có ứng dụng dùng micro/camera');
+        addSwitch('island-show-full-battery', 'Pin đầy', 'Báo khi pin đạt mức bên dưới lúc đang sạc');
+        addSwitch('island-show-downloads', 'Tiến trình tải xuống', 'Hiện dung lượng và tốc độ khi trình duyệt đang tải file vào thư mục Tải xuống');
+        addSwitch('island-show-calls', 'Cuộc gọi và họp', 'Hiện tên người gọi với nút Trả lời, Từ chối; có nút Tắt tiếng micro');
+        const fullRow = new Adw.SpinRow({
+            title: 'Mức báo pin đầy (%)',
+            subtitle: 'Đặt 80 để nhắc rút sạc sớm, bảo vệ pin',
+            adjustment: new Gtk.Adjustment({lower: 50, upper: 100, step_increment: 5, page_increment: 10}),
+        });
+        settings.bind('island-full-battery-level', fullRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        islandGroup.add(fullRow);
+        const secondsRow = new Adw.SpinRow({
+            title: 'Thời gian hiện thông báo',
+            subtitle: 'Số giây island giữ thông báo trước khi thu lại',
+            adjustment: new Gtk.Adjustment({lower: 2, upper: 15, step_increment: 1, page_increment: 1}),
+        });
+        settings.bind('island-notice-seconds', secondsRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        islandGroup.add(secondsRow);
     }
 }
